@@ -658,6 +658,7 @@
   }
 
   let showAllThumbs = false;
+  const DEFAULT_THUMB_COUNT = 20;
 
   function renderContactSheet(query, items) {
     const mdLabel = `${query.month} 月 ${query.day} 日`;
@@ -666,12 +667,12 @@
       : `历史上 ${mdLabel} 发布的真实 NASA 档案精选（点击挑选）`;
     sheetCount.textContent = `共 ${items.length} 张档案`;
 
-    const visibleItems = showAllThumbs ? items : items.slice(0, 6);
+    const visibleItems = showAllThumbs ? items : items.slice(0, DEFAULT_THUMB_COUNT);
     const toggleBtn = document.getElementById("btnToggleMore");
     if (toggleBtn) {
-      if (items.length > 6) {
+      if (items.length > DEFAULT_THUMB_COUNT) {
         toggleBtn.style.display = "inline-block";
-        toggleBtn.textContent = showAllThumbs ? "收起" : `展开全部 ${items.length} 张`;
+        toggleBtn.textContent = showAllThumbs ? "收起至 20 张" : `展开全部 ${items.length} 张`;
       } else {
         toggleBtn.style.display = "none";
       }
@@ -789,12 +790,14 @@
         items = [items[selectedIdx]];
         selectedIdx = 0;
       } else {
-        // Keep exact/preferred item + up to 11 diverse years
+        // Keep exact/preferred item first, then all remaining years (default shows 20, expandable to all ~30)
         const picked = items[selectedIdx];
-        const rest = items.filter((_, i) => i !== selectedIdx).slice(0, 11);
+        const rest = items.filter((_, i) => i !== selectedIdx);
         items = [picked, ...rest];
         selectedIdx = 0;
       }
+
+      showAllThumbs = false;
 
       state.query = { year, month, day };
       state.birthLunarPhase = year ? computeLunarPhaseClient(year, month, day) : null;
