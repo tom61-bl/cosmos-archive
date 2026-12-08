@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COSMOS ARCHIVE — 生日宇宙策展馆</title>
   <meta name="description" content="输入任意日期，实时检索 NASA 官方天文每日一图（APOD）真实档案，定制美术馆级实体装裱与展签打印稿。" />
+  <link rel="preconnect" href="https://assets.science.nasa.gov" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
@@ -236,7 +237,10 @@
       <div class="contact-sheet">
         <div class="sheet-header">
           <span class="sheet-title" id="sheetTitle">同日历年真实 NASA 档案底片（点击自由挑选）</span>
-          <span class="sheet-count" id="sheetCount">检索中…</span>
+          <div class="sheet-header-right">
+            <span class="sheet-count" id="sheetCount">检索中…</span>
+            <button type="button" id="btnToggleMore" class="micro-btn" style="display: none;">展开更多年份</button>
+          </div>
         </div>
         <div class="sheet-strip" id="sheetStrip"></div>
       </div>
@@ -260,18 +264,18 @@
           <button type="button" class="style-row" data-style="blush">
             <span class="style-swatch swatch-blush" aria-hidden="true"></span>
             <div class="style-row-main">
-              <span class="style-row-name">Polaroid 樱雾粉红棉纸拍立得</span>
-              <span class="style-row-desc">宝丽来柔雾粉红相纸 · 玫瑰棕手写感落款</span>
+              <span class="style-row-name">Polaroid 蔷薇粉绒棉纸拍立得</span>
+              <span class="style-row-desc">宝丽来复古干枯玫瑰粉相纸 · 暖棕手写感落款</span>
             </div>
-            <span class="style-row-tag">樱雾粉红</span>
+            <span class="style-row-tag">蔷薇粉红</span>
           </button>
           <button type="button" class="style-row" data-style="polaroid">
             <span class="style-swatch swatch-pearl" aria-hidden="true"></span>
             <div class="style-row-main">
-              <span class="style-row-name">SX-70 幻彩珍珠贝母拍立得</span>
-              <span class="style-row-desc">冰蓝丁香贝母流光棉纸 · 内凹相纸窗口</span>
+              <span class="style-row-name">SX-70 暮光珍珠贝母拍立得</span>
+              <span class="style-row-desc">星雾蓝紫贝母流光相纸 · 内凹相纸窗口</span>
             </div>
-            <span class="style-row-tag">珍珠幻彩</span>
+            <span class="style-row-tag">暮光珠彩</span>
           </button>
           <button type="button" class="style-row" data-style="white">
             <span class="style-swatch swatch-white" aria-hidden="true"></span>

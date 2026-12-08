@@ -95,8 +95,9 @@
     return list.filter(Boolean);
   }
 
-  function bindImageWithFallback(imgEl, candidates, altText) {
+  function bindImageWithFallback(imgEl, candidates, altText, highPriority = false) {
     imgEl.alt = altText || "NASA APOD";
+    if (highPriority) imgEl.setAttribute("fetchpriority", "high");
     if (!candidates || candidates.length === 0) return;
     let idx = 0;
     imgEl.onerror = () => {
@@ -412,78 +413,83 @@
 
   function buildCuratorialNotes(item, query, lunar, elapsedDays) {
     const text = `${item.title} ${item.explanation}`.toLowerCase();
+    const bDateCn = query.year
+      ? `${query.year} 年 ${query.month} 月 ${query.day} 日`
+      : `${query.month} 月 ${query.day} 日`;
+    const orbits = query.year ? Math.max(1, Math.floor(elapsedDays / 365.25)) : null;
+
     const rules = [
       {
         re: /\b(eclipse|totality|corona)\b/,
-        what: `《${item.title}》定格了一次罕见的日食或月食天象，镜头捕捉到日地月三者精准连成一线的刹那光影。`,
-        meaning: "在浩瀚轨道中，太阳与月球在地球视角下几乎拥有完全相同的视直径，这种宇宙级的巧合才造就了如此精准的掩食奇观。",
-        elev: "漫长运转里的恰好交汇，正如我们在亿万时间切片中相遇。",
+        what: `《${item.title}》定格了太阳、地球与月球精准连成一线的掩食瞬间，日冕在幽暗天幕中舒展出银白羽翼。`,
+        meaning: `在亿万年的轨道运转里，太阳与月球在地球视角下竟拥有几乎完全相同的视直径——这种宇宙级的精密巧合，恰好落在与你生日同一天的天穹之上。`,
+        elev: `漫长运行里的恰好交汇，正如你在 ${bDateCn} 走进人间。愿你往后的每一次相遇，都有星辰对齐般的笃定与幸运。`,
       },
       {
         re: /\b(nebula|pillars|nursery|star-forming|orion|carina|eagle|tarantula|lagoon|rosette)\b/,
-        what: `《${item.title}》拍摄于深空星云腹地，翻涌的星际尘埃与电离气体正勾勒出恒星诞生的摇篮。`,
-        meaning: "构成我们身体与星球的重元素，最初正是在这样剧烈燃烧又温柔坍缩的星云中锻造而成的。",
-        elev: "从某种物理意义上说，你与画面里的每一颗新星，都共享同一份古老的星尘。",
+        what: `《${item.title}》深入翻涌的星云腹地，尘埃与电离气体在引力牵引下正孕育着新一代恒星。`,
+        meaning: `构成我们骨骼里的钙、血液里的铁，最初都曾在这样一片星云的炽热坍缩里被锻造出来；你在 ${bDateCn} 诞生于地球，恰如深空里又一颗新星点亮了自己的坐标。`,
+        elev: `从物理意义上说，你与画面里的每一颗星辰都共享同一份古老星尘——生而逢星海，愿你永远炙热、自由、自有光芒。`,
       },
       {
         re: /\b(galaxy|galaxies|andromeda|whirlpool|milky way|spiral)\b/,
-        what: `《${item.title}》呈现了横跨数万光年的星系结构，数千亿颗恒星在引力牵引下缓缓旋转成宏伟光带。`,
-        meaning: "这张影像记录的星光动辄跨越数百万年才抵达地球——你此刻看到的，是宇宙写给今天的一封迟到情书。",
-        elev: "宇宙尺度如此宏大，而这一天的星光恰好在你抬头时抵达。",
+        what: `《${item.title}》记录下横跨数万光年的宏伟星系，数千亿颗恒星在引力旋臂中缓缓流转。`,
+        meaning: `这张影像里的星光在真空中独自跋涉了数百万年，偏偏选在与你生日重合的这一天抵达地球——宏大的宇宙从不偏心，却把这一刻的亿万星河留成了你的出生证明。`,
+        elev: `宇宙尺度如此辽阔，却依然记得把那一晚的光留给你。愿你新的一岁，心有星河，步履从容。`,
       },
       {
         re: /\b(aurora|northern lights|southern lights|airglow)\b/,
-        what: `《${item.title}》记录了高纬夜空中舞动的极光帷幕，太阳风高能粒子与地球磁场碰撞出流动的翠绿与微紫。`,
-        meaning: "这是地球磁场默默守护生命的可见证据——风暴被偏转在大气层之上，化作一场无声的光影盛宴。",
-        elev: "愿你往后走过的每一段路，都有这样温柔而坚定的守护。",
+        what: `《${item.title}》定格了高纬夜空中倾泻而下的极光帷幕，太阳风粒子在地球磁层边缘织出流动光带。`,
+        meaning: `太阳风暴掠过地球时，是磁场把它温柔地折成漫天极光——你的生日星空也在轻轻提醒：有些猛烈的撞击，终会被温柔接住，化作照亮黑夜的光。`,
+        elev: `愿你往后走过的每一段路，无论晴朗或风浪，都被这样的温柔默默护佑。`,
       },
       {
         re: /\b(comet|meteor|perseid|geminid|fireball)\b/,
-        what: `《${item.title}》定格了划破深空的彗星或流星轨迹，来自太阳系边缘的冰尘在阳光下拖曳出银色尾迹。`,
-        meaning: "它们携带着太阳系诞生初期最原始的记忆，跨越数十年乃至数千年才短暂造访地球夜空一次。",
-        elev: "有些光芒注定短暂，却足以在记忆里亮一辈子。",
+        what: `《${item.title}》捕捉到划过深空的彗星与流星，来自太阳系边缘的古老冰尘在阳光下拖出清澈银尾。`,
+        meaning: `它们携带着太阳系诞生初期最原始的记忆，跨越数十年乃至数千年才短暂造访一次，恰似你在这一天为身边人带来的不可复制的亮光。`,
+        elev: `有些光芒注定稀有，却足以在记忆里亮一辈子。生日快乐，谢谢你来到这个世界。`,
       },
       {
         re: /\b(moon|lunar|analemma|crater|mare)\b/,
-        what: `《${item.title}》聚焦于月球与地月光影，清晰记录下月面肌理与阴晴圆缺的精密律动。`,
-        meaning: "月球亿万年来始终以同一面朝向地球，用恒定的引力牵引着潮汐，也记录着人类最早的仰望。",
-        elev: "无论相隔多远，只要抬头，我们看到的始终是同一轮月亮。",
+        what: `《${item.title}》凝望了月面的幽静肌理与地月光影，记录下这颗陪伴地球亿万年的卫星最真实的模样。`,
+        meaning: `月球始终以同一面守望地球，用恒定引力牵引着潮汐起落；你在 ${bDateCn} 睁眼看世界的那一晚，它也正安静地悬在夜空为你照明。`,
+        elev: `无论人生行至哪一片山海、相隔多少时区，只要抬头，我们看到的始终是同一轮月亮。`,
       },
       {
         re: /\b(saturn|jupiter|mars|venus|pluto|neptune|uranus|mercury|planet)\b/,
-        what: `《${item.title}》近距离凝望了太阳系中的行星世界，云带、星环或苍茫地貌在深空背景中清晰浮现。`,
-        meaning: "人类派出的探测器飞越数亿公里，才把这颗远方世界的真实面貌带回地球。",
-        elev: "愿你永远保有探索未知的好奇，去往属于自己的辽阔星海。",
+        what: `《${item.title}》近距离定格了太阳系深处的行星世界，星环、云带与远方地貌在漆黑深空中清晰浮现。`,
+        meaning: `人类探测器飞越数亿公里才把这颗远方世界的真实面貌带回地球——每一次生日，也是你驾驶自己的人生飞船，又平安绕太阳公转了一整圈。`,
+        elev: `愿你永远保有奔赴远方的勇气与好奇，在属于自己的星际轨道里自在航行。`,
       },
       {
         re: /\b(supernova|pulsar|black hole|remnant|crab)\b/,
-        what: `《${item.title}》记录了一颗大质量恒星燃尽后的壮丽遗迹，冲击波在宇宙介质中绽放出精细丝状结构。`,
-        meaning: "恒星的谢幕并非终结，它抛洒出的物质将成为下一代恒星与行星的种子。",
-        elev: "所有炽热的燃烧都不会白费，终会以另一种形式照亮远方。",
+        what: `《${item.title}》拍下一颗大质量恒星燃尽后的壮丽遗迹，冲击波在宇宙深处绽放出如丝绸般精细的光纹。`,
+        meaning: `恒星的谢幕从不是终结，它抛洒出的物质终将汇聚成新的行星与生命——宇宙用最宏大的轮回告诉我们，每一份炽热的生命都会在时间里留下回响。`,
+        elev: `所有认真活过的日子都不会白费，终会汇聚成照亮你前路的星光。`,
       },
     ];
 
     const matched = rules.find((r) => r.re.test(text)) || {
-      what: `《${item.title}》收录于 NASA 官方天文每日一图（${item.archiveId}），以精密天文摄影定格了该日深空的真实光影。`,
-      meaning: "每一张 NASA APOD 档案都记录着宇宙不可复制的瞬间，是全人类共享的时间坐标。",
-      elev: "宇宙从不喧哗，却把最辽阔的浪漫藏进了每一个平凡的日子。",
+      what: `《${item.title}》收录于 NASA 官方天文档案（${item.archiveId}），以精密深空摄影定格了这一天宇宙最真实的切片。`,
+      meaning: `在浩瀚无垠的宇宙时间轴里，${bDateCn} 原本只是普通的一个刻度，但因为你的诞生，这一天的星光从此有了专属的名字与温度。`,
+      elev: `宇宙从不喧哗，却把最辽阔的浪漫藏进了你来到世界的那一天。`,
     };
 
     let meaning = matched.meaning;
     if (query.year && ERA_MILESTONES[query.year]) {
       meaning = `${ERA_MILESTONES[query.year]} ${matched.meaning}`;
     } else if (lunar) {
-      meaning = `${matched.meaning} 而你出生当晚恰好是一轮${lunar.nameCn}（亮面 ${lunar.illumination}%）。`;
+      meaning = `${matched.meaning} 出生当晚夜空恰好是一轮${lunar.nameCn}（亮面 ${lunar.illumination}%）。`;
     }
 
-    const timeLine = query.year
-      ? `自 ${query.year} 年 ${query.month} 月 ${query.day} 日起，那一晚抵达地球的星光已陪伴你走过 ${elapsedDays.toLocaleString()} 天。${matched.elev}`
+    const orbitLine = orbits
+      ? `从 ${bDateCn} 那一晚算起，地球已载着你绕太阳公转了 ${orbits} 圈、走过 ${elapsedDays.toLocaleString()} 个日夜。${matched.elev}`
       : matched.elev;
 
     return {
       what: matched.what,
       meaning,
-      elevation: timeLine,
+      elevation: orbitLine,
     };
   }
 
@@ -550,10 +556,10 @@
 
     const dateDot = item.date.replace(/-/g, ".");
 
-    // Only set src on the active frame so browser doesn't decode 4 hidden images
+    // Only set src on the active frame with fetchpriority="high" so main image loads first!
     const activeImg = document.querySelector(`#frame-${state.style} .live-apod-img`);
     if (activeImg) {
-      bindImageWithFallback(activeImg, getImageCandidates(item, 1200), item.title);
+      bindImageWithFallback(activeImg, getImageCandidates(item, 1200), item.title, true);
     }
     if (animate) triggerDevelopAnimation();
 
@@ -605,15 +611,28 @@
     });
   }
 
+  let showAllThumbs = false;
+
   function renderContactSheet(query, items) {
     const mdLabel = `${query.month} 月 ${query.day} 日`;
     sheetTitle.textContent = query.year
-      ? `${query.year} 年 ${mdLabel} · 历年同日真实 NASA 档案（点击自由挑选）`
-      : `历史上 ${mdLabel} 发布的真实 NASA 档案精选（点击自由挑选）`;
-    sheetCount.textContent = `秒级检索 · 共 ${items.length} 张真实 NASA 摄影档案`;
+      ? `${query.year} 年 ${mdLabel} · 历年同日真实 NASA 档案（点击挑选）`
+      : `历史上 ${mdLabel} 发布的真实 NASA 档案精选（点击挑选）`;
+    sheetCount.textContent = `共 ${items.length} 张档案`;
+
+    const visibleItems = showAllThumbs ? items : items.slice(0, 6);
+    const toggleBtn = document.getElementById("btnToggleMore");
+    if (toggleBtn) {
+      if (items.length > 6) {
+        toggleBtn.style.display = "inline-block";
+        toggleBtn.textContent = showAllThumbs ? "收起" : `展开全部 ${items.length} 张`;
+      } else {
+        toggleBtn.style.display = "none";
+      }
+    }
 
     sheetStrip.innerHTML = "";
-    items.forEach((item, idx) => {
+    visibleItems.forEach((item, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = `thumb-item${idx === state.selectedIndex ? " selected" : ""}`;
@@ -628,7 +647,7 @@
         </div>
       `;
       const thumbImg = btn.querySelector("img");
-      bindImageWithFallback(thumbImg, getImageCandidates(item, 320), item.title);
+      bindImageWithFallback(thumbImg, getImageCandidates(item, 240), item.title, false);
 
       btn.addEventListener("click", () => {
         state.selectedIndex = idx;
@@ -638,6 +657,11 @@
       sheetStrip.appendChild(btn);
     });
   }
+
+  document.getElementById("btnToggleMore").addEventListener("click", () => {
+    showAllThumbs = !showAllThumbs;
+    renderContactSheet(state.query, state.items);
+  });
 
   // =========================================================================
   // 100x Instant O(1) Monthly Shard Search (1980–2026, All 366 Days!)
@@ -947,13 +971,13 @@
 
         const pGrad = ctx.createLinearGradient(0, 0, W, H);
         if (isBlush) {
-          pGrad.addColorStop(0, "#f7dfe5");
-          pGrad.addColorStop(0.5, "#efcfd7");
-          pGrad.addColorStop(1, "#e6bec9");
+          pGrad.addColorStop(0, "#ecc0cc");
+          pGrad.addColorStop(0.5, "#e1a8b8");
+          pGrad.addColorStop(1, "#d392a5");
         } else {
-          pGrad.addColorStop(0, "#e5eff9");
-          pGrad.addColorStop(0.5, "#eae5f7");
-          pGrad.addColorStop(1, "#dff2f1");
+          pGrad.addColorStop(0, "#c6dcf2");
+          pGrad.addColorStop(0.5, "#d2c6ec");
+          pGrad.addColorStop(1, "#bde0de");
         }
         ctx.fillStyle = pGrad;
         ctx.fillRect(0, 0, W, H);

@@ -606,32 +606,32 @@ html, body {
   flex-shrink: 0;
 }
 
-/* --- STYLE 2: Polaroid Blush Rose Cotton Paper (樱雾粉红 · 宝丽来限量相纸) --- */
+/* --- STYLE 2: Polaroid Dusty Rose Pink Cotton Paper (蔷薇粉红 · 宝丽来限量相纸) --- */
 .frame-blush {
   width: min(372px, 82vw);
   position: relative;
   padding: 20px 20px 28px;
   border-radius: 3px;
   background:
-    radial-gradient(ellipse 85% 60% at 18% 12%, rgba(255, 240, 244, 0.72), transparent 62%),
-    linear-gradient(162deg, #f7dfe5 0%, #efcfd7 52%, #e6bec9 100%);
-  border: 1px solid rgba(255, 245, 248, 0.85);
+    radial-gradient(ellipse 85% 60% at 18% 12%, rgba(255, 224, 232, 0.65), transparent 62%),
+    linear-gradient(160deg, #ecc0cc 0%, #e1a8b8 54%, #d392a5 100%);
+  border: 1px solid rgba(255, 232, 238, 0.72);
   box-shadow:
-    0 2px 6px rgba(84, 42, 56, 0.16),
-    inset 0 1px 0 rgba(255, 248, 250, 0.95),
-    inset 0 -2px 4px rgba(128, 72, 90, 0.14);
-  color: #4a2d36;
+    0 4px 12px rgba(92, 38, 56, 0.24),
+    inset 0 1px 0 rgba(255, 238, 243, 0.85),
+    inset 0 -2px 5px rgba(112, 52, 72, 0.22);
+  color: #3f1d28;
 }
 
 .blush-pocket {
   position: relative;
   padding: 2px;
-  background: #231419;
+  background: #231117;
   border-radius: 1px;
   box-shadow:
-    inset 0 3px 6px rgba(0, 0, 0, 0.55),
-    0 1px 0 rgba(255, 244, 247, 0.88),
-    0 -1px 1px rgba(110, 56, 72, 0.22);
+    inset 0 3px 6px rgba(0, 0, 0, 0.58),
+    0 1px 0 rgba(255, 234, 240, 0.72),
+    0 -1px 1px rgba(102, 46, 66, 0.28);
   overflow: hidden;
 }
 
@@ -640,7 +640,7 @@ html, body {
   font-style: italic;
   font-size: 20px;
   font-weight: 600;
-  color: #4a2933;
+  color: #3b1924;
   line-height: 1.15;
 }
 
@@ -648,48 +648,48 @@ html, body {
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.14em;
-  color: #8f6370;
+  color: #6e3d4d;
   flex-shrink: 0;
 }
 
 .blush-dedication {
   font-family: var(--font-serif);
   font-size: 13.5px;
-  color: #6b4652;
+  color: #542a38;
   line-height: 1.5;
 }
 
 .blush-footer {
   margin-top: 10px;
   padding-top: 10px;
-  border-top: 1px solid rgba(92, 48, 62, 0.15);
+  border-top: 1px solid rgba(76, 32, 48, 0.2);
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.14em;
-  color: #8d6370;
+  color: #6b3c4b;
   text-transform: uppercase;
 }
 
-/* --- STYLE 3: SX-70 Iridescent Opal Pearl Polaroid (珍珠幻彩 · 冰蓝丁香贝母) --- */
+/* --- STYLE 3: SX-70 Twilight Opal Pearl Polaroid (暮光珠彩 · 星雾蓝紫贝母) --- */
 .frame-polaroid {
   width: min(372px, 82vw);
   position: relative;
   padding: 20px 20px 28px;
   border-radius: 3px;
-  /* Unmistakable mother-of-pearl iridescent sheen: opal ice-blue, lilac mist, soft pearl */
+  /* Richer twilight mother-of-pearl sheen — unmistakably colored, never mistaken for white */
   background:
-    radial-gradient(ellipse 85% 60% at 15% 12%, rgba(164, 212, 248, 0.55), transparent 62%),
-    radial-gradient(ellipse 85% 60% at 88% 24%, rgba(206, 178, 242, 0.52), transparent 60%),
-    radial-gradient(ellipse 80% 65% at 52% 94%, rgba(168, 232, 224, 0.44), transparent 62%),
-    linear-gradient(148deg, #e5eff9 0%, #eae5f7 50%, #dff2f1 100%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+    radial-gradient(ellipse 85% 60% at 14% 12%, rgba(128, 186, 244, 0.62), transparent 62%),
+    radial-gradient(ellipse 85% 60% at 88% 24%, rgba(186, 148, 238, 0.58), transparent 60%),
+    radial-gradient(ellipse 80% 65% at 52% 94%, rgba(132, 214, 206, 0.52), transparent 62%),
+    linear-gradient(148deg, #c6dcf2 0%, #d2c6ec 50%, #bde0de 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
   box-shadow:
-    0 2px 8px rgba(48, 56, 92, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98),
-    inset 0 -2px 5px rgba(102, 114, 158, 0.16);
-  color: #26293a;
+    0 4px 12px rgba(42, 52, 96, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -2px 5px rgba(78, 88, 142, 0.24);
+  color: #1f2438;
 }
 
 /* Physical recessed Polaroid emulsion pocket */
@@ -1035,6 +1035,12 @@ html, body {
   color: var(--ink-secondary);
 }
 
+.sheet-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .sheet-count {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -1190,10 +1196,10 @@ html, body {
   background: linear-gradient(135deg, #f2f4f7 0%, #9ca2ab 55%, #5b6068 100%);
 }
 .swatch-blush {
-  background: linear-gradient(135deg, #f9dfe6 0%, #e7bac7 100%);
+  background: linear-gradient(135deg, #efc1ce 0%, #d492a5 100%);
 }
 .swatch-pearl {
-  background: linear-gradient(135deg, #b8daf7 0%, #d8c2f4 55%, #b8e8e2 100%);
+  background: linear-gradient(135deg, #98c7f2 0%, #bfa6ec 55%, #96d8d2 100%);
 }
 .swatch-white {
   background: linear-gradient(135deg, #ffffff 0%, #efede8 100%);
