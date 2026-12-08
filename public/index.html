@@ -7,18 +7,26 @@
   <meta name="description" content="输入任意日期，实时检索 NASA 官方天文每日一图（APOD）真实档案，定制美术馆级实体装裱与展签打印稿。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Gift Unseal Veil (Only shown when opened with ?mode=gift) -->
+  <!-- Gift Darkroom Film-Developing Veil (Only shown when opened with ?mode=gift) -->
   <div class="gift-veil" id="giftVeil" aria-hidden="true">
+    <div class="gift-safelight-glow"></div>
     <div class="gift-veil-card">
-      <div class="gift-veil-kicker">NASA · APOD 私人宇宙特展</div>
-      <h2 class="gift-veil-title" id="giftVeilTitle">送给你的那一天星空</h2>
-      <p class="gift-veil-meta" id="giftVeilMeta">正在校准那一晚的星光…</p>
-      <p class="gift-veil-from" id="giftVeilFrom"></p>
-      <button type="button" id="btnUnsealGift" class="btn-primary gift-veil-btn">开启这束星光</button>
+      <div class="gift-film-sprockets">
+        <span>DARKROOM · SILVER GELATIN</span>
+        <span id="giftVeilCode">FRAME 01A</span>
+      </div>
+      <div class="gift-latent-sheet">
+        <div class="gift-veil-kicker">未显影银盐相纸 · UNDEVELOPED PLATE</div>
+        <h2 class="gift-veil-title" id="giftVeilTitle">送给你的那一晚星空</h2>
+        <p class="gift-veil-meta" id="giftVeilMeta">正在校准那一晚的星光…</p>
+        <p class="gift-veil-from" id="giftVeilFrom"></p>
+      </div>
+      <button type="button" id="btnUnsealGift" class="btn-primary gift-veil-btn">浸入显影液 · 开启显影</button>
     </div>
   </div>
 
@@ -33,8 +41,8 @@
         <div class="wall-switch" role="group" aria-label="画廊墙面光线">
           <button type="button" class="wall-btn active" data-wall="daylight">日光</button>
           <button type="button" class="wall-btn" data-wall="gallery">暗场</button>
-          <button type="button" class="wall-btn" data-wall="study">书房</button>
         </div>
+        <button type="button" id="btnGiftDevelop" class="btn-ghost">重播显影</button>
         <button type="button" id="btnGiftExportPhoto" class="btn-ghost">存星图</button>
         <button type="button" id="btnGiftExportPlacard" class="btn-ghost">存展签</button>
         <button type="button" id="btnExitGiftMode" class="btn-ghost">我也要制作</button>
@@ -51,9 +59,9 @@
       </div>
 
       <form id="dateForm" class="date-form" autocomplete="off">
-        <div class="date-field" title="支持 1900 年至今（1995 年前将精确计算出生当晚月相，并匹配历年同日 NASA 星图）">
+        <div class="date-field" title="支持 1980–2026 全部年份（1980–1995 将精确计算出生当晚月相并附当年航天语境，同时匹配同月日真实 NASA 星图）">
           <label for="inputYear">Year</label>
-          <input id="inputYear" type="number" min="1900" max="2026" value="2005" placeholder="可选" />
+          <input id="inputYear" type="number" min="1980" max="2026" value="2005" placeholder="1980+" />
         </div>
         <div class="date-field">
           <label for="inputMonth">Month</label>
@@ -63,13 +71,12 @@
           <label for="inputDay">Day</label>
           <select id="inputDay"></select>
         </div>
-        <button type="submit" id="btnFetch" class="btn-primary">检索真实 NASA 档案</button>
+        <button type="submit" id="btnFetch" class="btn-primary">检索星图档案</button>
       </form>
 
       <div class="wall-switch" role="group" aria-label="画廊墙面光线">
-        <button type="button" class="wall-btn active" data-wall="daylight">日光画廊</button>
-        <button type="button" class="wall-btn" data-wall="gallery">暗场聚光</button>
-        <button type="button" class="wall-btn" data-wall="study">深夜书房</button>
+        <button type="button" class="wall-btn active" data-wall="daylight">日光</button>
+        <button type="button" class="wall-btn" data-wall="gallery">暗场</button>
       </div>
     </div>
   </header>
@@ -328,7 +335,24 @@
               <svg id="lunarSvg" width="32" height="32" viewBox="0 0 36 36" style="flex-shrink: 0;"></svg>
               <div class="placard-lunar-text" id="placardLunarText">—</div>
             </div>
-            <p class="placard-explanation" id="placardExplanation">—</p>
+            <div class="placard-curatorial" id="placardCuratorial">
+              <div class="curate-block">
+                <span class="curate-label">画面所见</span>
+                <p class="curate-text" id="curateWhat">—</p>
+              </div>
+              <div class="curate-block">
+                <span class="curate-label">特殊意义</span>
+                <p class="curate-text" id="curateMeaning">—</p>
+              </div>
+              <div class="curate-block curate-elevation">
+                <span class="curate-label">写给这一天</span>
+                <p class="curate-text" id="curateElevation">—</p>
+              </div>
+            </div>
+            <details class="placard-raw-details">
+              <summary>查看 NASA 英文原档说明</summary>
+              <p class="placard-explanation" id="placardExplanation">—</p>
+            </details>
           </div>
           <div class="placard-footer">
             <span id="placardFooterLeft">Private Exhibition</span>

@@ -295,7 +295,7 @@ class CosmosHandler(SimpleHTTPRequestHandler):
                 exact_year = int(year_str) if year_str else None
                 if not (1 <= month <= 12 and 1 <= day <= 31):
                     raise ValueError("Invalid date")
-                if exact_year is not None and not (1900 <= exact_year <= datetime.date.today().year):
+                if exact_year is not None and not (1980 <= exact_year <= datetime.date.today().year):
                     raise ValueError("Invalid year")
                 # Validate calendar day when exact year is provided (e.g., reject Feb 30)
                 if exact_year is not None:

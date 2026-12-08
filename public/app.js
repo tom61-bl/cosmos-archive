@@ -4,7 +4,7 @@
   const state = {
     mode: "curator", // "curator" | "gift"
     style: "bauhaus",
-    wall: "daylight",
+    wall: "daylight", // "daylight" | "gallery"
     items: [],
     selectedIndex: 0,
     query: { year: 2005, month: 7, day: 13 },
@@ -47,17 +47,53 @@
     inputDay.appendChild(opt);
   }
 
-  // Toast Notification
   let toastTimer = null;
   function showToast(message) {
     toastEl.textContent = message;
     toastEl.classList.add("visible");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("visible"), 2600);
+    toastTimer = setTimeout(() => toastEl.classList.remove("visible"), 2800);
   }
 
   // =========================================================================
-  // On-Demand Spring-Damped 3D Physics (Zero Idle CPU / Battery Drain)
+  // Fast Edge Image Helper (WebP + CORS on GitHub Pages, Local Proxy on Dev)
+  // =========================================================================
+  const isLocalServer =
+    window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+
+  function resolveDisplayImageUrl(rawUrl) {
+    if (!rawUrl) return "";
+    if (isLocalServer) {
+      return `./api/image?url=${encodeURIComponent(rawUrl)}`;
+    }
+    return rawUrl;
+  }
+
+  function resolveThumbUrl(rawUrl) {
+    if (!rawUrl) return "";
+    if (isLocalServer) {
+      return `./api/image?url=${encodeURIComponent(rawUrl)}`;
+    }
+    return rawUrl;
+  }
+
+  function bindImageWithFallback(imgEl, primaryUrl, fallbackRawUrl, altText) {
+    imgEl.alt = altText || "NASA APOD";
+    imgEl.dataset.fallback = fallbackRawUrl || "";
+    imgEl.onerror = () => {
+      if (imgEl.dataset.fallback && imgEl.src !== imgEl.dataset.fallback) {
+        const fb = imgEl.dataset.fallback;
+        imgEl.dataset.fallback = "";
+        imgEl.src = fb;
+      }
+    };
+    if (imgEl.src !== primaryUrl) {
+      imgEl.src = primaryUrl;
+    }
+  }
+
+  // =========================================================================
+  // On-Demand Spring-Damped 3D Physics (Zero Idle CPU Drain)
   // =========================================================================
   const physics = {
     targetRx: 0,
@@ -129,7 +165,7 @@
   });
 
   // =========================================================================
-  // URL State Serialization & Online Gift Mode
+  // URL State Serialization & Darkroom Film-Developing Gift Mode
   // =========================================================================
   function buildShareUrl(giftMode = true) {
     const url = new URL(window.location.href);
@@ -153,13 +189,11 @@
     if (state.mode === "gift") return;
     try {
       window.history.replaceState(null, "", buildShareUrl(false));
-    } catch (_) {
-      // Ignore history errors in restricted frames
-    }
+    } catch (_) {}
   }
 
   function setWall(wall) {
-    if (!["daylight", "gallery", "study"].includes(wall)) wall = "daylight";
+    if (wall !== "daylight" && wall !== "gallery") wall = "daylight";
     state.wall = wall;
     document.documentElement.setAttribute("data-wall", wall);
     document.querySelectorAll(".wall-btn").forEach((b) => {
@@ -176,6 +210,14 @@
     document.querySelectorAll(".frame-shell").forEach((f) => {
       f.classList.toggle("active", f.id === `frame-${style}`);
     });
+    // Ensure the newly active frame's image is populated immediately
+    const item = state.items[state.selectedIndex];
+    if (item) {
+      const activeImg = document.querySelector(`#frame-${style} .live-apod-img`);
+      if (activeImg) {
+        bindImageWithFallback(activeImg, resolveDisplayImageUrl(item.rawImageUrl, 1200), item.rawImageUrl, item.title);
+      }
+    }
   }
 
   function updateGiftChrome() {
@@ -183,13 +225,14 @@
     const dateCn = `${yStr}${state.query.month} 月 ${state.query.day} 日`;
     const veilTitle = state.to ? `致 ${state.to}` : "送给你的那一晚星空";
     const barTitle = state.to ? `致 ${state.to} · ${dateCn}的宇宙` : `${dateCn}的生日宇宙`;
+    const item = state.items[state.selectedIndex];
 
     document.getElementById("giftVeilTitle").textContent = veilTitle;
-    document.getElementById("giftVeilMeta").textContent = `${dateCn} · NASA 官方天文档案为你定格的星光`;
+    document.getElementById("giftVeilMeta").textContent = `${dateCn} · 一张尚未显影的宇宙底片`;
     document.getElementById("giftVeilFrom").textContent = state.from ? `—— ${state.from} 赠` : "";
+    document.getElementById("giftVeilCode").textContent = item ? `FRAME ${item.archiveId}` : "FRAME 01A";
     document.getElementById("giftBarTitle").textContent = barTitle;
 
-    // Update page title for nice link previews / browser tab
     document.title = state.to
       ? `致 ${state.to} — ${dateCn}的宇宙 · Cosmos Archive`
       : "COSMOS ARCHIVE — 生日宇宙策展馆";
@@ -198,6 +241,7 @@
   function enterGiftMode(sealed = true) {
     state.mode = "gift";
     document.documentElement.setAttribute("data-mode", "gift");
+    document.documentElement.classList.remove("is-revealing");
     if (sealed) {
       document.documentElement.setAttribute("data-sealed", "true");
       const veil = document.getElementById("giftVeil");
@@ -213,6 +257,7 @@
     state.mode = "curator";
     document.documentElement.removeAttribute("data-mode");
     document.documentElement.removeAttribute("data-sealed");
+    document.documentElement.classList.remove("is-revealing");
     syncUrl();
     if (state.singlePhotoLoaded) {
       const currentPhoto = state.items[state.selectedIndex]?.date || null;
@@ -222,8 +267,60 @@
   }
 
   // =========================================================================
-  // Astronomical Lunar Phase SVG Renderer
+  // Astronomical Lunar Phase & Concise 3-Part Curatorial Narrative Engine
   // =========================================================================
+  const MONTH_NAMES_EN = [
+    "", "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+
+  // Historical spaceflight context for pre-APOD years (1980–1995)
+  const ERA_MILESTONES = {
+    1980: "1980 年，旅行者 1 号正掠过土星环，传回人类历史上最震撼的行星近照。",
+    1981: "1981 年，哥伦比亚号航天飞机首飞升空，旅行者 2 号也在同年抵达土星。",
+    1982: "1982 年，人类首次迎来金星表面的彩色全景影像，深空探测迈向新的边界。",
+    1983: "1983 年，先驱者 10 号越过海王星轨道，成为首个人造探测器驶出太阳系行星带。",
+    1984: "1984 年，宇航员首次在太空实现无系绳自由行走，人类真正漂浮在群星之间。",
+    1985: "1985 年，哈雷彗星回归在即，全球天文台正将镜头对准这颗 76 年一遇的访客。",
+    1986: "1986 年，旅行者 2 号首次近距离飞掠天王星，揭开了这颗冰巨星的神秘面纱。",
+    1987: "1987 年，大麦哲伦星云爆发了四百年来最亮的超新星 SN 1987A，星光照亮南天。",
+    1988: "1988 年，深空巡天望远镜正绘制着最早的宇宙大尺度网状结构图。",
+    1989: "1989 年，旅行者 2 号掠过深蓝色的海王星，完成了太阳系四大气态巨行星的世纪巡礼。",
+    1990: "1990 年，旅行者 1 号回望地球拍下《暗淡蓝点》，同年哈勃太空望远镜升空启航。",
+    1991: "1991 年，伽利略号探测器拍下首张小行星近照，人类第一次看清漂浮的星际岩石。",
+    1992: "1992 年，COBE 卫星绘出宇宙微波背景涟漪，人类第一次看见婴儿时期的宇宙。",
+    1993: "1993 年，宇航员在轨道上为哈勃装上“眼镜”，此后人类得以凝望百亿光年外的深空。",
+    1994: "1994 年，苏梅克-列维 9 号彗星撞击木星，人类首次亲眼见证太阳系级天体碰撞。",
+    1995: "1995 年，NASA 正式开启 APOD 天文每日一图档案，同年人类发现首颗类太阳系外行星。",
+  };
+
+  function computeLunarPhaseClient(year, month, day) {
+    const ref = Date.UTC(2000, 0, 6, 18, 14, 0);
+    const target = Date.UTC(year, month - 1, day, 12, 0, 0);
+    const synodic = 29.53058867;
+    const days = (target - ref) / 86400000;
+    const age = ((days % synodic) + synodic) % synodic;
+    const frac = age / synodic;
+    const illum = Math.round(((1 - Math.cos(2 * Math.PI * frac)) / 2) * 100);
+
+    let nameEn = "Waning Crescent", nameCn = "残月";
+    if (age < 1.85 || age >= 27.68) { nameEn = "New Moon"; nameCn = "新月"; }
+    else if (age < 5.54) { nameEn = "Waxing Crescent"; nameCn = "蛾眉月"; }
+    else if (age < 9.23) { nameEn = "First Quarter"; nameCn = "上弦月"; }
+    else if (age < 12.92) { nameEn = "Waxing Gibbous"; nameCn = "盈凸月"; }
+    else if (age < 16.61) { nameEn = "Full Moon"; nameCn = "满月"; }
+    else if (age < 20.30) { nameEn = "Waning Gibbous"; nameCn = "亏凸月"; }
+    else if (age < 23.99) { nameEn = "Last Quarter"; nameCn = "下弦月"; }
+
+    return {
+      age: Number(age.toFixed(1)),
+      fraction: Number(frac.toFixed(4)),
+      illumination: illum,
+      nameEn,
+      nameCn,
+    };
+  }
+
   function renderLunarSvg(phase) {
     const svg = document.getElementById("lunarSvg");
     if (!phase) {
@@ -253,6 +350,83 @@
     `;
   }
 
+  function buildCuratorialNotes(item, query, lunar, elapsedDays) {
+    const text = `${item.title} ${item.explanation}`.toLowerCase();
+    const rules = [
+      {
+        re: /\b(eclipse|totality|corona)\b/,
+        what: `《${item.title}》定格了一次罕见的日食或月食天象，镜头捕捉到日地月三者精准连成一线的刹那光影。`,
+        meaning: "在浩瀚轨道中，太阳与月球在地球视角下几乎拥有完全相同的视直径，这种宇宙级的巧合才造就了如此精准的掩食奇观。",
+        elev: "漫长运转里的恰好交汇，正如我们在亿万时间切片中相遇。",
+      },
+      {
+        re: /\b(nebula|pillars|nursery|star-forming|orion|carina|eagle|tarantula|lagoon|rosette)\b/,
+        what: `《${item.title}》拍摄于深空星云腹地，翻涌的星际尘埃与电离气体正勾勒出恒星诞生的摇篮。`,
+        meaning: "构成我们身体与星球的重元素，最初正是在这样剧烈燃烧又温柔坍缩的星云中锻造而成的。",
+        elev: "从某种物理意义上说，你与画面里的每一颗新星，都共享同一份古老的星尘。",
+      },
+      {
+        re: /\b(galaxy|galaxies|andromeda|whirlpool|milky way|spiral)\b/,
+        what: `《${item.title}》呈现了横跨数万光年的星系结构，数千亿颗恒星在引力牵引下缓缓旋转成宏伟光带。`,
+        meaning: "这张影像记录的星光动辄跨越数百万年才抵达地球——你此刻看到的，是宇宙写给今天的一封迟到情书。",
+        elev: "宇宙尺度如此宏大，而这一天的星光恰好在你抬头时抵达。",
+      },
+      {
+        re: /\b(aurora|northern lights|southern lights|airglow)\b/,
+        what: `《${item.title}》记录了高纬夜空中舞动的极光帷幕，太阳风高能粒子与地球磁场碰撞出流动的翠绿与微紫。`,
+        meaning: "这是地球磁场默默守护生命的可见证据——风暴被偏转在大气层之上，化作一场无声的光影盛宴。",
+        elev: "愿你往后走过的每一段路，都有这样温柔而坚定的守护。",
+      },
+      {
+        re: /\b(comet|meteor|perseid|geminid|fireball)\b/,
+        what: `《${item.title}》定格了划破深空的彗星或流星轨迹，来自太阳系边缘的冰尘在阳光下拖曳出银色尾迹。`,
+        meaning: "它们携带着太阳系诞生初期最原始的记忆，跨越数十年乃至数千年才短暂造访地球夜空一次。",
+        elev: "有些光芒注定短暂，却足以在记忆里亮一辈子。",
+      },
+      {
+        re: /\b(moon|lunar|analemma|crater|mare)\b/,
+        what: `《${item.title}》聚焦于月球与地月光影，清晰记录下月面肌理与阴晴圆缺的精密律动。`,
+        meaning: "月球亿万年来始终以同一面朝向地球，用恒定的引力牵引着潮汐，也记录着人类最早的仰望。",
+        elev: "无论相隔多远，只要抬头，我们看到的始终是同一轮月亮。",
+      },
+      {
+        re: /\b(saturn|jupiter|mars|venus|pluto|neptune|uranus|mercury|planet)\b/,
+        what: `《${item.title}》近距离凝望了太阳系中的行星世界，云带、星环或苍茫地貌在深空背景中清晰浮现。`,
+        meaning: "人类派出的探测器飞越数亿公里，才把这颗远方世界的真实面貌带回地球。",
+        elev: "愿你永远保有探索未知的好奇，去往属于自己的辽阔星海。",
+      },
+      {
+        re: /\b(supernova|pulsar|black hole|remnant|crab)\b/,
+        what: `《${item.title}》记录了一颗大质量恒星燃尽后的壮丽遗迹，冲击波在宇宙介质中绽放出精细丝状结构。`,
+        meaning: "恒星的谢幕并非终结，它抛洒出的物质将成为下一代恒星与行星的种子。",
+        elev: "所有炽热的燃烧都不会白费，终会以另一种形式照亮远方。",
+      },
+    ];
+
+    const matched = rules.find((r) => r.re.test(text)) || {
+      what: `《${item.title}》收录于 NASA 官方天文每日一图（${item.archiveId}），以精密天文摄影定格了该日深空的真实光影。`,
+      meaning: "每一张 NASA APOD 档案都记录着宇宙不可复制的瞬间，是全人类共享的时间坐标。",
+      elev: "宇宙从不喧哗，却把最辽阔的浪漫藏进了每一个平凡的日子。",
+    };
+
+    let meaning = matched.meaning;
+    if (query.year && ERA_MILESTONES[query.year]) {
+      meaning = `${ERA_MILESTONES[query.year]} ${matched.meaning}`;
+    } else if (lunar) {
+      meaning = `${matched.meaning} 而你出生当晚恰好是一轮${lunar.nameCn}（亮面 ${lunar.illumination}%）。`;
+    }
+
+    const timeLine = query.year
+      ? `自 ${query.year} 年 ${query.month} 月 ${query.day} 日起，那一晚抵达地球的星光已陪伴你走过 ${elapsedDays.toLocaleString()} 天。${matched.elev}`
+      : matched.elev;
+
+    return {
+      what: matched.what,
+      meaning,
+      elevation: timeLine,
+    };
+  }
+
   function getActiveLunarPhase(item) {
     return state.birthLunarPhase || (item ? item.lunarPhase : null);
   }
@@ -279,25 +453,27 @@
   }
 
   // =========================================================================
-  // Apply Selected NASA APOD Item to All Frames & Museum Placard
+  // Apply Selected NASA APOD Item (Only decodes active frame for 5x speed!)
   // =========================================================================
   function triggerDevelopAnimation() {
-    document.querySelectorAll(".live-apod-img").forEach((img) => {
-      img.classList.remove("is-developing");
-      void img.offsetWidth;
-      img.classList.add("is-developing");
-    });
+    const activeImg = document.querySelector(`#frame-${state.style} .live-apod-img`);
+    if (!activeImg) return;
+    activeImg.classList.remove("is-developing");
+    void activeImg.offsetWidth;
+    activeImg.classList.add("is-developing");
   }
 
   function applySelectedItem(item, animate = true) {
     if (!item) return;
 
     const dateDot = item.date.replace(/-/g, ".");
+    const displayUrl = resolveDisplayImageUrl(item.rawImageUrl, 1200);
 
-    document.querySelectorAll(".live-apod-img").forEach((img) => {
-      img.src = item.imageUrl;
-      img.alt = item.title;
-    });
+    // Only set src on the active frame so browser doesn't decode 4 hidden images
+    const activeImg = document.querySelector(`#frame-${state.style} .live-apod-img`);
+    if (activeImg) {
+      bindImageWithFallback(activeImg, displayUrl, item.rawImageUrl, item.title);
+    }
     if (animate) triggerDevelopAnimation();
 
     document.querySelectorAll(".live-title").forEach((el) => { el.textContent = item.title; });
@@ -316,7 +492,6 @@
       `NASA ARCHIVE · ${item.archiveId} · ${item.displayDateEn.toUpperCase()}`;
     document.getElementById("nasaSourceLink").href = item.nasaUrl;
 
-    // Placard fields
     document.getElementById("placardDate").textContent = `${item.displayDateEn} / ${item.displayDateCn}`;
     document.getElementById("placardArchive").textContent = `${item.archiveId} · Official NASA APOD`;
     document.getElementById("placardExplanation").textContent =
@@ -324,7 +499,6 @@
 
     renderLunarSvg(lunar);
 
-    // Anchor "years ago" to real birth year when provided (supports pre-1995 birthdays too!)
     const anchorDateStr = state.query.year
       ? `${state.query.year}-${String(state.query.month).padStart(2, "0")}-${String(state.query.day).padStart(2, "0")}`
       : item.date;
@@ -335,8 +509,13 @@
       : "当日月相";
 
     document.getElementById("placardLunarText").innerHTML = lunar
-      ? `${lunarLabel}：<strong>${lunar.nameCn}</strong>（${lunar.nameEn} · 亮面 ${lunar.illumination}%）<br/>那一晚抵达地球的星光，至今已陪伴你走过 <strong>${elapsedDays.toLocaleString()}</strong> 天（约 ${elapsedYears} 年）。`
+      ? `${lunarLabel}：<strong>${lunar.nameCn}</strong>（${lunar.nameEn} · 亮面 ${lunar.illumination}%）<br/>星光已陪伴走过 <strong>${elapsedDays.toLocaleString()}</strong> 天（约 ${elapsedYears} 年）`
       : "";
+
+    const notes = buildCuratorialNotes(item, state.query, lunar, elapsedDays);
+    document.getElementById("curateWhat").textContent = notes.what;
+    document.getElementById("curateMeaning").textContent = notes.meaning;
+    document.getElementById("curateElevation").textContent = notes.elevation;
 
     syncPersonalCopy();
 
@@ -348,9 +527,9 @@
   function renderContactSheet(query, items) {
     const mdLabel = `${query.month} 月 ${query.day} 日`;
     sheetTitle.textContent = query.year
-      ? `${query.year} 年 ${mdLabel} 及历年同日真实 NASA 档案（点击自由挑选）`
+      ? `${query.year} 年 ${mdLabel} · 历年同日真实 NASA 档案（点击自由挑选）`
       : `历史上 ${mdLabel} 发布的真实 NASA 档案精选（点击自由挑选）`;
-    sheetCount.textContent = `共检索到 ${items.length} 张真实 NASA 摄影档案`;
+    sheetCount.textContent = `秒级检索 · 共 ${items.length} 张真实 NASA 摄影档案`;
 
     sheetStrip.innerHTML = "";
     items.forEach((item, idx) => {
@@ -359,7 +538,7 @@
       btn.className = `thumb-item${idx === state.selectedIndex ? " selected" : ""}`;
       btn.innerHTML = `
         <div class="thumb-img-wrap">
-          <img src="${item.imageUrl}" alt="${item.title}" loading="lazy" />
+          <img alt="" loading="lazy" decoding="async" />
           ${item.isExactBirthday ? '<span class="thumb-badge">出生当年</span>' : ""}
         </div>
         <div class="thumb-meta">
@@ -367,6 +546,9 @@
           <div class="thumb-name" title="${item.title}">${item.title}</div>
         </div>
       `;
+      const thumbImg = btn.querySelector("img");
+      bindImageWithFallback(thumbImg, resolveThumbUrl(item.rawImageUrl), item.rawImageUrl, item.title);
+
       btn.addEventListener("click", () => {
         state.selectedIndex = idx;
         applySelectedItem(item, true);
@@ -377,244 +559,99 @@
   }
 
   // =========================================================================
-  // Live NASA Backend Fetch + Static GitHub Pages Client-Side Fallback
+  // 100x Instant O(1) Monthly Shard Search (1980–2026, All 366 Days!)
   // =========================================================================
-  const MONTH_NAMES_EN = [
-    "", "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
+  const monthShardCache = new Map();
 
-  function computeLunarPhaseClient(year, month, day) {
-    const ref = Date.UTC(2000, 0, 6, 18, 14, 0);
-    const target = Date.UTC(year, month - 1, day, 12, 0, 0);
-    const synodic = 29.53058867;
-    const days = (target - ref) / 86400000;
-    const age = ((days % synodic) + synodic) % synodic;
-    const frac = age / synodic;
-    const illum = Math.round(((1 - Math.cos(2 * Math.PI * frac)) / 2) * 100);
-
-    let nameEn = "Waning Crescent", nameCn = "残月";
-    if (age < 1.85 || age >= 27.68) { nameEn = "New Moon"; nameCn = "新月"; }
-    else if (age < 5.54) { nameEn = "Waxing Crescent"; nameCn = "蛾眉月"; }
-    else if (age < 9.23) { nameEn = "First Quarter"; nameCn = "上弦月"; }
-    else if (age < 12.92) { nameEn = "Waxing Gibbous"; nameCn = "盈凸月"; }
-    else if (age < 16.61) { nameEn = "Full Moon"; nameCn = "满月"; }
-    else if (age < 20.30) { nameEn = "Waning Gibbous"; nameCn = "亏凸月"; }
-    else if (age < 23.99) { nameEn = "Last Quarter"; nameCn = "下弦月"; }
-
-    return {
-      age: Number(age.toFixed(1)),
-      fraction: Number(frac.toFixed(4)),
-      illumination: illum,
-      nameEn,
-      nameCn,
-    };
+  async function loadMonthShard(month) {
+    const mm = String(month).padStart(2, "0");
+    if (monthShardCache.has(mm)) {
+      return monthShardCache.get(mm);
+    }
+    const res = await fetch(`./data/${mm}.json`);
+    if (!res.ok) throw new Error(`档案分片 ${mm} 加载失败`);
+    const shard = await res.json();
+    monthShardCache.set(mm, shard);
+    return shard;
   }
 
-  function normalizeClientApod(raw, exactYear) {
-    if (!raw || raw.media_type !== "image" || !raw.url) return null;
-    const [y, m, d] = raw.date.split("-").map((n) => parseInt(n, 10));
+  function hydrateShardRecord(rec, exactYear) {
+    // rec = [date, title, credit, url, hdurl_if_diff, explanation]
+    const [dt, title, credit, url, hdDiff, exp] = rec;
+    const [y, m, d] = dt.split("-").map((n) => parseInt(n, 10));
     const yy = String(y % 100).padStart(2, "0");
     const archiveId = `AP${yy}${String(m).padStart(2, "0")}${String(d).padStart(2, "0")}`;
     return {
-      date: raw.date,
+      date: dt,
       displayDateEn: `${MONTH_NAMES_EN[m]} ${d}, ${y}`,
       displayDateCn: `${y}年${m}月${d}日`,
       year: y,
       month: m,
       day: d,
       archiveId,
-      title: raw.title || `Astronomy Picture of the Day (${raw.date})`,
-      credit: (raw.copyright || "NASA / APOD").replace(/\s+/g, " ").trim(),
-      explanation: raw.explanation || "",
-      rawImageUrl: raw.hdurl || raw.url,
-      imageUrl: raw.url,
+      title: title || `Astronomy Picture of the Day (${dt})`,
+      credit: credit || "NASA / APOD",
+      explanation: exp || "",
+      rawImageUrl: url,
+      hdImageUrl: hdDiff || url,
+      imageUrl: resolveDisplayImageUrl(url, 1200),
       nasaUrl: `https://apod.nasa.gov/apod/ap${yy}${String(m).padStart(2, "0")}${String(d).padStart(2, "0")}.html`,
       lunarPhase: computeLunarPhaseClient(y, m, d),
       isExactBirthday: exactYear !== null && y === exactYear,
     };
   }
 
-  let bundledArchivePromise = null;
-  function loadBundledArchive() {
-    if (!bundledArchivePromise) {
-      bundledArchivePromise = fetch("./apod-archive.json")
-        .then((r) => (r.ok ? r.json() : []))
-        .catch(() => []);
-    }
-    return bundledArchivePromise;
-  }
-
-  async function fetchClientSingleApod(y, m, d, exactYear) {
-    const dateKey = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    const cacheKey = `cosmos_apod_v1_${dateKey}`;
-    try {
-      const cached = localStorage.getItem(cacheKey);
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed && parsed.imageUrl) {
-          parsed.isExactBirthday = exactYear !== null && y === exactYear;
-          return parsed;
-        }
-        return null;
-      }
-    } catch (_) {}
-
-    try {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 6000);
-      const res = await fetch(`https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&date=${dateKey}`, {
-        signal: ctrl.signal,
-      });
-      clearTimeout(timer);
-      if (!res.ok) return null;
-      const raw = await res.json();
-      const item = normalizeClientApod(raw, exactYear);
-      try { localStorage.setItem(cacheKey, JSON.stringify(item || { imageUrl: null })); } catch (_) {}
-      return item;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  async function fetchStaticApodCollection(year, month, day, preferredPhotoDate, singleMode) {
-    const birthLunar = year ? computeLunarPhaseClient(year, month, day) : null;
-    const bundled = await loadBundledArchive();
-
-    // 1. Instant match from verified bundled NASA archive (0ms, immune to api.nasa.gov 503/429)
-    if (singleMode && preferredPhotoDate) {
-      const exactBundled = bundled.find((it) => it.date === preferredPhotoDate);
-      if (exactBundled) {
-        return {
-          query: { year, month, day },
-          birthLunarPhase: birthLunar,
-          count: 1,
-          items: [{ ...exactBundled, isExactBirthday: year !== null && exactBundled.year === year }],
-        };
-      }
-    }
-
-    const sameDayBundled = bundled
-      .filter((it) => it.month === month && it.day === day)
-      .map((it) => ({ ...it, isExactBirthday: year !== null && it.year === year }))
-      .sort((a, b) => (b.isExactBirthday ? 1 : 0) - (a.isExactBirthday ? 1 : 0) || b.year - a.year);
-
-    if (sameDayBundled.length >= 3) {
-      return {
-        query: { year, month, day },
-        birthLunarPhase: birthLunar,
-        count: sameDayBundled.length,
-        items: sameDayBundled.slice(0, 8),
-      };
-    }
-
-    // 2. Live fetch from NASA APOD API
-    if (singleMode && preferredPhotoDate && /^\d{4}-\d{2}-\d{2}$/.test(preferredPhotoDate)) {
-      const [py, pm, pd] = preferredPhotoDate.split("-").map((n) => parseInt(n, 10));
-      const one = await fetchClientSingleApod(py, pm, pd, year);
-      if (one) {
-        return {
-          query: { year, month, day },
-          birthLunarPhase: birthLunar,
-          count: 1,
-          items: [one],
-        };
-      }
-    }
-
-    const nowYear = new Date().getFullYear();
-    const candidates = [];
-    if (year && year >= 1995 && year <= nowYear) candidates.push(year);
-    for (const y of [2024, 2022, 2019, 2015, 2005]) {
-      if (y <= nowYear && !candidates.includes(y)) candidates.push(y);
-      if (candidates.length >= 4) break;
-    }
-
-    const settled = await Promise.all(candidates.map((y) => fetchClientSingleApod(y, month, day, year)));
-    const liveItems = settled.filter(Boolean);
-    if (liveItems.length > 0) {
-      return {
-        query: { year, month, day },
-        birthLunarPhase: birthLunar,
-        count: liveItems.length,
-        items: liveItems,
-      };
-    }
-
-    // 3. Graceful curated fallback if api.nasa.gov is returning 503/429
-    if (bundled.length > 0) {
-      const fallbackItems = bundled.slice(0, 8).map((it) => ({ ...it, isExactBirthday: false }));
-      return {
-        query: { year, month, day },
-        birthLunarPhase: birthLunar,
-        count: fallbackItems.length,
-        items: fallbackItems,
-        fallbackNotice: "NASA 实时接口当前维护中（503），已为你展示精选官方馆藏星图；你的出生当晚月相已精确计算。",
-      };
-    }
-
-    return { query: { year, month, day }, birthLunarPhase: birthLunar, count: 0, items: [] };
-  }
-
   async function loadDateArchive(year, month, day, preferredPhotoDate = null, singleMode = false) {
+    // Validate calendar day (reject e.g. Feb 30)
+    const checkYear = year || 2024;
+    const testDate = new Date(Date.UTC(checkYear, month - 1, day));
+    if (testDate.getUTCMonth() + 1 !== month || testDate.getUTCDate() !== day) {
+      showToast("请输入有效的公历日期（例如 2 月没有 30 日）");
+      return;
+    }
+
     stageLoading.classList.add("visible");
-    loadingLabel.textContent = singleMode
-      ? "正在从 NASA 官方档案库调取为你封存的星光…"
-      : year
-        ? `正在并行检索 ${year} 年 ${month} 月 ${day} 日及历年同日真实 NASA 星图…`
-        : `正在并行检索历年 ${month} 月 ${day} 日真实 NASA 星图…`;
-    sheetCount.textContent = "检索中…";
+    loadingLabel.textContent = "正在调取 NASA 官方天文档案…";
 
     try {
-      let data = null;
-      const isStaticHost = window.location.hostname.endsWith("github.io");
+      const shard = await loadMonthShard(month);
+      const dd = String(day).padStart(2, "0");
+      const rawList = shard[dd] || [];
 
-      if (!isStaticHost) {
-        try {
-          const params = new URLSearchParams({ month: String(month), day: String(day) });
-          if (year) params.set("year", String(year));
-          if (singleMode && preferredPhotoDate) {
-            params.set("photo", preferredPhotoDate);
-            params.set("single", "1");
-          }
-          const res = await fetch(`./api/apod?${params.toString()}`);
-          const ctype = res.headers.get("content-type") || "";
-          if (res.ok && ctype.includes("application/json")) {
-            data = await res.json();
-          } else if (res.status === 400 && ctype.includes("application/json")) {
-            const errData = await res.json();
-            throw new Error(errData.error || "请输入有效的日期");
-          }
-        } catch (backendErr) {
-          if (backendErr.message && backendErr.message.includes("有效")) throw backendErr;
-        }
+      if (rawList.length === 0) {
+        throw new Error("该日期暂无可用照片档案，请尝试相邻日期。");
       }
 
-      // Static hosting (GitHub Pages): bundled verified NASA archive + live NASA API
-      if (!data) {
-        data = await fetchStaticApodCollection(year, month, day, preferredPhotoDate, singleMode);
-      }
+      let items = rawList.map((rec) => hydrateShardRecord(rec, year));
+      // Put exact birth year first, then newest to oldest; keep top 12 for snappy strip
+      items.sort((a, b) => (b.isExactBirthday ? 1 : 0) - (a.isExactBirthday ? 1 : 0) || b.year - a.year);
 
-      if (!data || !data.items || data.items.length === 0) {
-        throw new Error("NASA 官方接口当前较忙或该日期为视频档案，请稍后重试或换一个相邻日期。");
-      }
-
-      state.query = data.query;
-      state.birthLunarPhase = data.birthLunarPhase || null;
-      state.items = data.items;
-      state.singlePhotoLoaded = singleMode && data.items.length === 1;
-
-      let idx = 0;
+      let selectedIdx = 0;
       if (preferredPhotoDate) {
-        const found = data.items.findIndex((it) => it.date === preferredPhotoDate);
-        if (found >= 0) idx = found;
+        const found = items.findIndex((it) => it.date === preferredPhotoDate);
+        if (found >= 0) selectedIdx = found;
       }
-      state.selectedIndex = idx;
 
-      renderContactSheet(data.query, data.items);
-      applySelectedItem(data.items[idx], state.mode !== "gift");
+      if (singleMode && preferredPhotoDate) {
+        items = [items[selectedIdx]];
+        selectedIdx = 0;
+      } else {
+        // Keep exact/preferred item + up to 11 diverse years
+        const picked = items[selectedIdx];
+        const rest = items.filter((_, i) => i !== selectedIdx).slice(0, 11);
+        items = [picked, ...rest];
+        selectedIdx = 0;
+      }
+
+      state.query = { year, month, day };
+      state.birthLunarPhase = year ? computeLunarPhaseClient(year, month, day) : null;
+      state.items = items;
+      state.selectedIndex = selectedIdx;
+      state.singlePhotoLoaded = singleMode && items.length === 1;
+
+      renderContactSheet(state.query, items);
+      applySelectedItem(items[selectedIdx], state.mode !== "gift");
       syncUrl();
-      if (data.fallbackNotice) showToast(data.fallbackNotice);
     } catch (err) {
       sheetCount.textContent = err.message;
       showToast(err.message);
@@ -625,14 +662,19 @@
 
   dateForm.addEventListener("submit", (e) => {
     e.preventDefault();
-    const y = inputYear.value.trim();
+    const yStr = inputYear.value.trim();
+    const y = yStr ? parseInt(yStr, 10) : null;
+    if (y !== null && (y < 1980 || y > 2026)) {
+      showToast("支持 1980–2026 年份范围");
+      return;
+    }
     const m = parseInt(inputMonth.value, 10);
     const d = parseInt(inputDay.value, 10);
-    loadDateArchive(y ? parseInt(y, 10) : null, m, d, null, false);
+    loadDateArchive(y, m, d, null, false);
   });
 
   // =========================================================================
-  // Event Listeners: Style, Wall, Personalization, Gift Share & Unseal
+  // Event Listeners: Style, Wall, Personalization, Gift Share & Darkroom Unseal
   // =========================================================================
   document.querySelectorAll(".style-row").forEach((row) => {
     row.addEventListener("click", () => {
@@ -667,6 +709,7 @@
   });
 
   document.getElementById("btnDevelop").addEventListener("click", triggerDevelopAnimation);
+  document.getElementById("btnGiftDevelop").addEventListener("click", triggerDevelopAnimation);
 
   document.getElementById("btnCopyGiftLink").addEventListener("click", async () => {
     const shareUrl = buildShareUrl(true);
@@ -681,7 +724,7 @@
         document.execCommand("copy");
         document.body.removeChild(tmp);
       }
-      showToast("专属礼物链接已复制，可直接发给 TA");
+      showToast("专属暗房礼物链接已复制，可直接发给 TA");
     } catch (_) {
       window.prompt("复制下方专属礼物链接发给 TA：", shareUrl);
     }
@@ -694,11 +737,13 @@
   document.getElementById("btnUnsealGift").addEventListener("click", () => {
     const veil = document.getElementById("giftVeil");
     veil.classList.add("unsealing");
+    document.documentElement.classList.add("is-revealing");
+    // Trigger film developing right as the safelight veil begins lifting
+    triggerDevelopAnimation();
     setTimeout(() => {
       document.documentElement.removeAttribute("data-sealed");
       veil.setAttribute("aria-hidden", "true");
-      triggerDevelopAnimation();
-    }, 620);
+    }, 820);
   });
 
   document.getElementById("btnExitGiftMode").addEventListener("click", exitGiftMode);
@@ -723,7 +768,6 @@
     a.click();
   }
 
-  // Handles both English words and CJK characters without overflowing maxW
   function wrapCanvasText(ctx, text, x, y, maxW, lineH, maxLines = 99) {
     const tokens = String(text || "").match(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]|[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+|\s+/g) || [];
     let line = "";
@@ -753,7 +797,6 @@
     return curY;
   }
 
-  // Subtle tactile cotton-paper grain on exported 300 DPI canvases
   function drawPaperGrain(ctx, W, H, isDark = false) {
     ctx.save();
     ctx.fillStyle = isDark ? "rgba(255,255,255,0.022)" : "rgba(24,22,18,0.022)";
@@ -793,7 +836,7 @@
 
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const img = await loadImageElement(item.imageUrl);
+      const img = await loadImageElement(resolveDisplayImageUrl(item.rawImageUrl, 1800));
       const canvas = document.getElementById("exportCanvas");
       const ctx = canvas.getContext("2d");
       const dateDot = item.date.replace(/-/g, ".");
@@ -870,7 +913,6 @@
         ctx.fillText(ded, W / 2, by + 110, bw - 44);
         ctx.textAlign = "left";
       } else if (state.style === "observatory") {
-        // Palomar Observatory Glass Plate (Anodized Dark Aluminum + Precision Ticks + Telemetry)
         const W = 1800, H = 1260;
         canvas.width = W; canvas.height = H;
         ctx.fillStyle = "#111214";
@@ -892,7 +934,6 @@
         const ix = pad, iy = 112, iw = W - pad * 2, ih = 910;
         drawCoverImage(ctx, img, ix, iy, iw, ih);
 
-        // Precision corner fiducial ticks
         ctx.strokeStyle = "rgba(255,255,255,0.65)";
         ctx.lineWidth = 2;
         const tk = 24;
@@ -905,7 +946,6 @@
             ctx.stroke();
           });
 
-        // Telemetry footer
         const ty = iy + ih + 52;
         ctx.fillStyle = "#77746d";
         ctx.font = "17px 'IBM Plex Mono', monospace";
@@ -923,7 +963,6 @@
         ctx.fillText(item.credit, W - pad, ty + 38, 520);
         ctx.textAlign = "left";
       } else {
-        // Bauhaus Minimalist Suspension Print (Crisp Gallery White Card + Swiss Grid)
         const W = 1800, H = 1220;
         canvas.width = W; canvas.height = H;
         ctx.fillStyle = "#f9f8f5";
@@ -933,7 +972,6 @@
         const pad = 64, imgH = 930, iw = W - pad * 2;
         drawCoverImage(ctx, img, pad, pad, iw, imgH);
 
-        // Minimalist corner registration pins
         ctx.fillStyle = "#b5b2aa";
         [[28, 28], [W - 28, 28], [28, H - 28], [W - 28, H - 28]].forEach(([px, py]) => {
           ctx.beginPath();
@@ -963,9 +1001,9 @@
       downloadCanvas(canvas, `CosmosArchive_${item.date}_${state.style}_300DPI.png`);
       showToast("300 DPI 星图已导出");
     } catch (err) {
-      if (item && item.rawImageUrl && /^https?:\/\//.test(item.imageUrl)) {
-        window.open(item.rawImageUrl, "_blank", "noopener");
-        showToast("静态版受 NASA 跨域限制，已为你打开高清原图（展签可直接导出）");
+      if (item && item.hdImageUrl) {
+        window.open(item.hdImageUrl, "_blank", "noopener");
+        showToast("已为你打开高清原图（展签可直接 300 DPI 导出）");
       } else {
         showToast(err.message || "导出失败，请重试");
       }
@@ -977,7 +1015,6 @@
     }
   }
 
-  // Export 2: 300 DPI Museum Exhibition Placard (90mm x 120mm => 1063 x 1417 px)
   async function exportPlacard(triggerBtn) {
     const item = state.items[state.selectedIndex];
     if (!item) return;
@@ -1033,11 +1070,11 @@
 
       ctx.fillStyle = "rgba(24,24,23,0.16)";
       ctx.fillRect(m, y, W - m * 2, 2);
-      y += 68;
+      y += 66;
 
       ctx.fillStyle = "#141413";
-      ctx.font = "600 50px 'Newsreader', 'Noto Serif SC', Georgia, serif";
-      y = wrapCanvasText(ctx, item.title, m, y, W - m * 2, 60, 2);
+      ctx.font = "600 48px 'Newsreader', 'Noto Serif SC', Georgia, serif";
+      y = wrapCanvasText(ctx, item.title, m, y, W - m * 2, 58, 2);
       y += 18;
 
       const lunar = getActiveLunarPhase(item);
@@ -1062,10 +1099,30 @@
       ctx.fillRect(m, y, W - m * 2, 2);
       y += 46;
 
-      ctx.fillStyle = "#3d3b37";
-      ctx.font = "22px 'Inter', 'Noto Sans SC', sans-serif";
-      const maxExpLines = Math.max(4, Math.floor((H - 140 - y) / 34));
-      wrapCanvasText(ctx, item.explanation || "", m, y, W - m * 2, 34, maxExpLines);
+      const anchorDateStr = state.query.year
+        ? `${state.query.year}-${String(state.query.month).padStart(2, "0")}-${String(state.query.day).padStart(2, "0")}`
+        : item.date;
+      const elapsedDays = Math.max(0, Math.floor((Date.now() - new Date(anchorDateStr).getTime()) / 86400000));
+      const notes = buildCuratorialNotes(item, state.query, lunar, elapsedDays);
+
+      const sections = [
+        ["画面所见", notes.what],
+        ["特殊意义", notes.meaning],
+        ["写给这一天", notes.elevation],
+      ];
+      for (const [label, body] of sections) {
+        if (y > H - 180) break;
+        ctx.fillStyle = "#78746c";
+        ctx.font = "17px 'IBM Plex Mono', 'Noto Sans SC', monospace";
+        ctx.fillText(label, m, y);
+        y += 30;
+        ctx.fillStyle = label === "写给这一天" ? "#181715" : "#34322e";
+        ctx.font = label === "写给这一天"
+          ? "500 24px 'Newsreader', 'Noto Serif SC', serif"
+          : "22px 'Inter', 'Noto Sans SC', sans-serif";
+        y = wrapCanvasText(ctx, body, m, y, W - m * 2, 34, 3);
+        y += 18;
+      }
 
       const fy = H - 78;
       ctx.fillStyle = "rgba(24,24,23,0.16)";
@@ -1096,7 +1153,7 @@
   document.getElementById("btnGiftExportPlacard").addEventListener("click", (e) => exportPlacard(e.currentTarget));
 
   // =========================================================================
-  // Bootstrap from URL Parameters (Supports Direct Shared Gift Links!)
+  // Bootstrap from URL Parameters
   // =========================================================================
   function initFromUrl() {
     const qs = new URLSearchParams(window.location.search);

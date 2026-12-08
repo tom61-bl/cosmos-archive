@@ -43,22 +43,7 @@
   --shadow-wall-color: rgba(0, 0, 0, 0.72);
 }
 
-[data-wall="study"] {
-  --bg-page: #1c1916;
-  --bg-wall: #231f1b;
-  --bg-surface: #26221d;
-  --bg-elevated: #2e2924;
-  --ink-primary: #f4efe6;
-  --ink-secondary: #b5aa9c;
-  --ink-tertiary: #7e756a;
-  --rule-hairline: rgba(244, 239, 230, 0.11);
-  --rule-strong: rgba(244, 239, 230, 0.24);
-  --accent-ink: #e8dcc8;
-  --accent-bg: #e8dcc8;
-  --accent-fg: #1c1916;
-  --wall-spot: radial-gradient(ellipse 68% 60% at 72% 12%, rgba(255, 212, 152, 0.14), transparent 68%);
-  --shadow-wall-color: rgba(8, 6, 4, 0.75);
-}
+/* Only Daylight and Dark Gallery lighting */
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -510,24 +495,27 @@ html, body {
 .bh-clamp.c1 { left: 26%; }
 .bh-clamp.c2 { right: 26%; }
 
-/* Optical Acrylic Plate with real double-bevel edge thickness */
+/* Optical Acrylic Plate with real double-bevel glass-edge refraction */
 .bh-acrylic {
   position: relative;
   padding: 28px;
   border-radius: 2px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.04) 55%, rgba(255, 255, 255, 0.14) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.52);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.24) 0%, rgba(220, 235, 232, 0.06) 52%, rgba(255, 255, 255, 0.18) 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.62);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.08),
-    inset 0 0 0 2px rgba(255, 255, 255, 0.18),
-    inset 0 1px 2px rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(1.5px);
+    0 0 0 1px rgba(18, 28, 26, 0.14),
+    inset 0 0 0 2.5px rgba(222, 238, 235, 0.26),
+    inset 0 1px 2px rgba(255, 255, 255, 0.85),
+    0 18px 34px -16px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(2px);
 }
 
 .bh-print-card {
   position: relative;
   background: #0d0e11;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+  box-shadow:
+    0 14px 28px -8px rgba(0, 0, 0, 0.48),
+    0 2px 6px rgba(0, 0, 0, 0.28);
   overflow: hidden;
 }
 
@@ -583,36 +571,44 @@ html, body {
 /* --- STYLE 2: MoMA Walnut & 45° Beveled Rag Mat (沉稳典藏) --- */
 .frame-walnut {
   width: min(510px, 84vw);
-  padding: 20px;
+  padding: 22px;
   border-radius: 2px;
-  /* Oiled American Black Walnut — warm matte satin, NOT shiny plastic */
+  /* Oiled American Black Walnut — multi-layered organic woodgrain + beveled miter edge */
   background:
     repeating-linear-gradient(
-      87deg,
-      rgba(16, 9, 4, 0.14) 0px,
-      rgba(16, 9, 4, 0.14) 1px,
+      88deg,
+      rgba(12, 6, 2, 0.18) 0px,
+      rgba(12, 6, 2, 0.18) 1px,
       transparent 1px,
-      transparent 6px
+      transparent 5px
     ),
-    linear-gradient(145deg, #4b3526 0%, #332217 48%, #26180f 100%);
+    repeating-linear-gradient(
+      92deg,
+      rgba(130, 88, 54, 0.08) 0px,
+      rgba(130, 88, 54, 0.08) 2px,
+      transparent 2px,
+      transparent 11px
+    ),
+    linear-gradient(145deg, #523a29 0%, #372418 46%, #24160d 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 232, 205, 0.22),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.65),
-    inset 2px 0 4px rgba(255, 224, 190, 0.1),
-    inset -2px 0 5px rgba(0, 0, 0, 0.45);
+    inset 0 1.5px 0 rgba(255, 232, 205, 0.28),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.72),
+    inset 2.5px 0 5px rgba(255, 224, 190, 0.14),
+    inset -3px 0 6px rgba(0, 0, 0, 0.52),
+    0 2px 0 rgba(36, 22, 13, 0.9);
 }
 
 .walnut-rabbet {
-  padding: 3px;
-  background: #1a110b;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+  padding: 3.5px;
+  background: #170e09;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.78);
 }
 
 .walnut-mat {
   position: relative;
-  background-color: #f2efe8;
-  padding: 34px 34px 26px;
-  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.16);
+  background-color: #f3f0e8;
+  padding: 36px 34px 26px;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -621,33 +617,57 @@ html, body {
 /* True 45-degree beveled passe-partout cutout */
 .walnut-bevel-window {
   width: 100%;
-  padding: 5px;
-  background: linear-gradient(135deg, #c9c3b6 0%, #e4dfd4 50%, #fbfaf7 100%);
+  padding: 6px;
+  background: linear-gradient(135deg, #bfb8aa 0%, #e1dcd0 48%, #fcfbf8 100%);
   box-shadow:
-    inset 1px 1px 2px rgba(0, 0, 0, 0.22),
-    inset -1px -1px 1px rgba(255, 255, 255, 0.85);
+    inset 1.5px 1.5px 3px rgba(0, 0, 0, 0.28),
+    inset -1.5px -1.5px 2px rgba(255, 255, 255, 0.92),
+    0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 .walnut-photo-well {
-  background: #0d0d0d;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  background: #09090a;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.65);
   overflow: hidden;
 }
 
-/* Satin-brushed museum brass nameplate (understated matte satin, zero neon gold) */
+/* Satin-brushed museum brass nameplate with micro-rivets */
 .walnut-brass {
   position: relative;
   margin-top: 22px;
-  padding: 8px 22px;
-  min-width: 240px;
+  padding: 9px 26px;
+  min-width: 248px;
   text-align: center;
-  background: linear-gradient(135deg, #c8b27c 0%, #a99056 45%, #d2be8a 75%, #8d743e 100%);
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    linear-gradient(135deg, #cbb682 0%, #a99056 46%, #d4c08c 76%, #886f3b 100%);
   box-shadow:
-    0 2px 5px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 248, 226, 0.55),
-    inset 0 -1px 0 rgba(62, 48, 18, 0.45);
+    0 2.5px 6px rgba(0, 0, 0, 0.26),
+    inset 0 1px 0 rgba(255, 248, 226, 0.62),
+    inset 0 -1px 0 rgba(58, 44, 16, 0.52);
   color: #241b0c;
 }
+
+.walnut-brass::before,
+.walnut-brass::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f5e7c2, #5e4921);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+.walnut-brass::before { left: 9px; }
+.walnut-brass::after { right: 9px; }
 
 .walnut-brass-kicker {
   font-family: var(--font-mono);
@@ -1398,6 +1418,89 @@ html[data-mode="gift"] .workspace {
   align-items: center;
 }
 
+/* Analog Darkroom Silver-Gelatin Film Developing Animation */
+.live-apod-img.is-developing {
+  animation: filmDevelop 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes filmDevelop {
+  0% {
+    filter: brightness(0.16) contrast(0.48) grayscale(1) sepia(0.55) hue-rotate(-32deg) blur(7px);
+    opacity: 0.72;
+  }
+  32% {
+    filter: brightness(0.56) contrast(1.38) grayscale(0.88) sepia(0.24) hue-rotate(-14deg) blur(2.6px);
+    opacity: 0.92;
+  }
+  68% {
+    filter: brightness(0.94) contrast(1.14) saturate(0.72) sepia(0.06) blur(0.4px);
+    opacity: 1;
+  }
+  100% {
+    filter: none;
+    opacity: 1;
+  }
+}
+
+/* 3-Part Curatorial Notes inside Placard */
+.placard-curatorial {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.curate-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.curate-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  color: #78746c;
+}
+
+.curate-text {
+  font-size: 12.5px;
+  line-height: 1.68;
+  color: #252320;
+}
+
+.curate-elevation {
+  margin-top: 2px;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(24, 24, 23, 0.15);
+}
+
+.curate-elevation .curate-text {
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: #181715;
+}
+
+.placard-raw-details {
+  margin-top: 12px;
+  border-top: 1px solid rgba(24, 24, 23, 0.1);
+  padding-top: 8px;
+}
+
+.placard-raw-details summary {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #78746c;
+  cursor: pointer;
+  user-select: none;
+}
+
+.placard-raw-details[open] .placard-explanation {
+  margin-top: 8px;
+}
+
+/* Darkroom Gift Mode Veil (Safelight + Unexposed Silver-Gelatin Sheet) */
 html[data-mode="gift"][data-sealed="true"] .gift-veil {
   display: flex;
   position: fixed;
@@ -1406,9 +1509,16 @@ html[data-mode="gift"][data-sealed="true"] .gift-veil {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: radial-gradient(circle at 50% 38%, #22201d 0%, #111110 72%);
-  color: #f3f0e8;
-  transition: opacity 0.65s ease;
+  background: radial-gradient(circle at 50% 24%, #2a100c 0%, #120909 54%, #090808 100%);
+  color: #f3ece4;
+  transition: opacity 0.85s ease;
+}
+
+.gift-safelight-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 18%, rgba(212, 72, 46, 0.18), transparent 58%);
 }
 
 html[data-mode="gift"][data-sealed="true"] .gift-veil.unsealing {
@@ -1417,22 +1527,42 @@ html[data-mode="gift"][data-sealed="true"] .gift-veil.unsealing {
 }
 
 .gift-veil-card {
+  position: relative;
   max-width: 460px;
   width: 100%;
   text-align: center;
-  padding: 48px 34px 42px;
-  border: 1px solid rgba(243, 240, 232, 0.14);
-  background: rgba(24, 23, 21, 0.72);
-  backdrop-filter: blur(10px);
-  border-radius: 4px;
+  padding: 26px 26px 34px;
+  border: 1px solid rgba(235, 198, 178, 0.16);
+  background: rgba(19, 13, 12, 0.86);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72);
+  border-radius: 3px;
+}
+
+.gift-film-sprockets {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  color: rgba(236, 152, 124, 0.65);
+  padding-bottom: 14px;
+  border-bottom: 1px dashed rgba(236, 152, 124, 0.22);
+  margin-bottom: 22px;
+}
+
+.gift-latent-sheet {
+  padding: 34px 22px;
+  background: linear-gradient(160deg, #1b1514 0%, #110d0d 100%);
+  border: 1px solid rgba(243, 236, 228, 0.1);
+  box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.65);
 }
 
 .gift-veil-kicker {
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.22em;
-  color: rgba(243, 240, 232, 0.56);
-  margin-bottom: 18px;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: rgba(236, 168, 146, 0.62);
+  margin-bottom: 16px;
 }
 
 .gift-veil-title {
@@ -1441,14 +1571,14 @@ html[data-mode="gift"][data-sealed="true"] .gift-veil.unsealing {
   font-weight: 500;
   line-height: 1.3;
   letter-spacing: 0.02em;
-  color: #f6f3ec;
+  color: #f6efe8;
 }
 
 .gift-veil-meta {
   margin-top: 14px;
   font-size: 13.5px;
   line-height: 1.7;
-  color: rgba(243, 240, 232, 0.74);
+  color: rgba(243, 236, 228, 0.76);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1456,19 +1586,34 @@ html[data-mode="gift"][data-sealed="true"] .gift-veil.unsealing {
   margin-top: 10px;
   font-family: var(--font-serif);
   font-size: 14px;
-  color: rgba(243, 240, 232, 0.58);
+  color: rgba(243, 236, 228, 0.58);
   min-height: 20px;
 }
 
 .gift-veil-btn {
-  margin-top: 28px;
-  height: 40px;
-  padding: 0 28px;
-  background: #f3f0e8;
-  color: #141413;
-  border-color: #f3f0e8;
+  margin-top: 26px;
+  height: 42px;
+  padding: 0 30px;
+  background: #f3ece4;
+  color: #16100f;
+  border-color: #f3ece4;
   font-size: 13px;
   letter-spacing: 0.08em;
+}
+
+html[data-mode="gift"].is-revealing .placard {
+  animation: placardRise 1.6s ease 0.8s both;
+}
+
+@keyframes placardRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
