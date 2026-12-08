@@ -139,9 +139,9 @@ html, body {
 }
 
 .topbar-inner {
-  max-width: 1440px;
+  max-width: 1760px;
   margin: 0 auto;
-  padding: 16px 32px;
+  padding: 16px clamp(20px, 3vw, 48px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -290,15 +290,15 @@ html, body {
 }
 
 /* ==========================================================================
-   Main Architectural Layout (65% Gallery Stage / 35% Curatorial Rail)
+   Main Architectural Layout (Full-Bleed Museum Proportions: ~68% Stage / ~32% Rail)
    ========================================================================== */
 .workspace {
-  max-width: 1440px;
+  max-width: 1760px;
   margin: 0 auto;
-  padding: 28px 32px 56px;
+  padding: 32px clamp(20px, 3.2vw, 52px) 68px;
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.95fr);
-  gap: 36px;
+  grid-template-columns: minmax(0, 1.72fr) minmax(380px, 460px);
+  gap: clamp(32px, 3.4vw, 56px);
   align-items: start;
 }
 
@@ -325,12 +325,12 @@ html, body {
 
 .gallery-wall {
   position: relative;
-  min-height: 580px;
+  min-height: clamp(620px, 74vh, 840px);
   background-color: var(--bg-wall);
   background-image: var(--wall-spot);
   border: 1px solid var(--rule-hairline);
-  border-radius: 4px;
-  padding: 56px 40px 44px;
+  border-radius: 6px;
+  padding: 68px clamp(28px, 4vw, 60px) 52px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -464,8 +464,8 @@ html, body {
 
 /* --- STYLE 1: Bauhaus Suspension (职场极简 · 不锈钢圆杆悬浮亚克力) --- */
 .frame-bauhaus {
-  width: min(520px, 84vw);
-  padding: 34px 30px;
+  width: min(680px, 90vw);
+  padding: 36px 32px;
 }
 
 .bh-rod-h {
@@ -622,7 +622,7 @@ html, body {
 
 /* --- STYLE 2: Polaroid Dusty Rose Pink Cotton Paper (蔷薇粉红 · 宝丽来限量相纸) --- */
 .frame-blush {
-  width: min(372px, 82vw);
+  width: min(432px, 84vw);
   position: relative;
   padding: 20px 20px 28px;
   border-radius: 3px;
@@ -688,7 +688,7 @@ html, body {
 
 /* --- STYLE 3: SX-70 Twilight Opal Pearl Polaroid (暮光珠彩 · 星雾蓝紫贝母) --- */
 .frame-polaroid {
-  width: min(372px, 82vw);
+  width: min(432px, 84vw);
   position: relative;
   padding: 20px 20px 28px;
   border-radius: 3px;
@@ -772,7 +772,7 @@ html, body {
 
 /* --- STYLE 4: Palomar Observatory Archival Glass Plate (宇宙硬核) --- */
 .frame-observatory {
-  width: min(510px, 84vw);
+  width: min(650px, 90vw);
   position: relative;
   padding: 16px;
   border-radius: 2px;
@@ -845,7 +845,7 @@ html, body {
 
 /* --- STYLE 5: Gallery Pure White Box Frame (极简纯白 · 美术馆立体白框) --- */
 .frame-white {
-  width: min(510px, 84vw);
+  width: min(650px, 90vw);
   position: relative;
   padding: 18px;
   border-radius: 2px;
@@ -919,7 +919,7 @@ html, body {
 
 /* --- STYLE 5: Architectural Slate Gray Frame (建筑暖灰 · 清水混凝土灰框) --- */
 .frame-slate {
-  width: min(510px, 84vw);
+  width: min(650px, 90vw);
   position: relative;
   padding: 18px;
   border-radius: 2px;
@@ -1217,7 +1217,7 @@ html, body {
 .rail-column {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 32px;
   min-width: 0;
 }
 
@@ -1227,40 +1227,41 @@ html, body {
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--ink-tertiary);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
-/* Style Selector List — Clean Editorial Rows */
+/* Style Selector Grid — Airy 2-Column Material Cards (Cuts Vertical Density in Half) */
 .style-list {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--rule-hairline);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
 
 .style-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: flex-start;
+  gap: 11px;
   width: 100%;
   text-align: left;
-  padding: 12px 10px;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--rule-hairline);
+  padding: 13px 13px;
+  background: var(--bg-surface);
+  border: 1px solid var(--rule-hairline);
+  border-radius: 6px;
   color: var(--ink-primary);
   cursor: pointer;
-  transition: background-color 0.2s ease, padding-left 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.15s ease;
 }
 
 .style-row:hover {
-  background: var(--rule-hairline);
+  border-color: var(--rule-strong);
+  transform: translateY(-1px);
 }
 
 .style-row.active {
-  background: var(--bg-surface);
-  padding-left: 14px;
-  border-left: 2px solid var(--ink-primary);
+  background: var(--bg-elevated);
+  border-color: var(--ink-primary);
+  box-shadow: 0 0 0 1px var(--ink-primary);
 }
 
 .style-row-main {
@@ -1300,22 +1301,16 @@ html, body {
 }
 
 .style-row-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.style-row-desc {
-  font-size: 11px;
-  color: var(--ink-secondary);
-}
-
+.style-row-desc,
 .style-row-tag {
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  color: var(--ink-tertiary);
-  text-transform: uppercase;
-  flex-shrink: 0;
+  display: none;
 }
 
 /* Museum Exhibition Placard (展签) */
@@ -1323,9 +1318,9 @@ html, body {
   position: relative;
   background: #f8f6f1;
   color: #181817;
-  padding: 28px 26px 24px;
+  padding: 34px 32px 28px;
   border: 1px solid rgba(24, 24, 23, 0.12);
-  box-shadow: 0 14px 36px -16px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.24);
 }
 
 .placard-kicker {
@@ -1568,9 +1563,9 @@ html[data-mode="gift"] .gift-topbar {
 }
 
 .gift-topbar-inner {
-  max-width: 1320px;
+  max-width: 1720px;
   margin: 0 auto;
-  padding: 13px 28px;
+  padding: 14px clamp(20px, 3vw, 48px);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1609,9 +1604,15 @@ html[data-mode="gift"] .gift-topbar {
 }
 
 html[data-mode="gift"] .workspace {
-  max-width: 1320px;
-  padding-top: 32px;
+  max-width: 1720px;
+  min-height: calc(100vh - 68px);
+  padding-top: 36px;
+  padding-bottom: 48px;
   align-items: center;
+}
+
+html[data-mode="gift"] .gallery-wall {
+  min-height: clamp(660px, 78vh, 880px);
 }
 
 /* Analog Darkroom Silver-Gelatin Latent Paper & Slow 4.6s Film Developing Bath */
