@@ -377,8 +377,129 @@
   }
 
   // =========================================================================
-  // Live NASA Backend Fetch
+  // Live NASA Backend Fetch + Static GitHub Pages Client-Side Fallback
   // =========================================================================
+  const MONTH_NAMES_EN = [
+    "", "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ];
+
+  function computeLunarPhaseClient(year, month, day) {
+    const ref = Date.UTC(2000, 0, 6, 18, 14, 0);
+    const target = Date.UTC(year, month - 1, day, 12, 0, 0);
+    const synodic = 29.53058867;
+    const days = (target - ref) / 86400000;
+    const age = ((days % synodic) + synodic) % synodic;
+    const frac = age / synodic;
+    const illum = Math.round(((1 - Math.cos(2 * Math.PI * frac)) / 2) * 100);
+
+    let nameEn = "Waning Crescent", nameCn = "残月";
+    if (age < 1.85 || age >= 27.68) { nameEn = "New Moon"; nameCn = "新月"; }
+    else if (age < 5.54) { nameEn = "Waxing Crescent"; nameCn = "蛾眉月"; }
+    else if (age < 9.23) { nameEn = "First Quarter"; nameCn = "上弦月"; }
+    else if (age < 12.92) { nameEn = "Waxing Gibbous"; nameCn = "盈凸月"; }
+    else if (age < 16.61) { nameEn = "Full Moon"; nameCn = "满月"; }
+    else if (age < 20.30) { nameEn = "Waning Gibbous"; nameCn = "亏凸月"; }
+    else if (age < 23.99) { nameEn = "Last Quarter"; nameCn = "下弦月"; }
+
+    return {
+      age: Number(age.toFixed(1)),
+      fraction: Number(frac.toFixed(4)),
+      illumination: illum,
+      nameEn,
+      nameCn,
+    };
+  }
+
+  function normalizeClientApod(raw, exactYear) {
+    if (!raw || raw.media_type !== "image" || !raw.url) return null;
+    const [y, m, d] = raw.date.split("-").map((n) => parseInt(n, 10));
+    const yy = String(y % 100).padStart(2, "0");
+    const archiveId = `AP${yy}${String(m).padStart(2, "0")}${String(d).padStart(2, "0")}`;
+    return {
+      date: raw.date,
+      displayDateEn: `${MONTH_NAMES_EN[m]} ${d}, ${y}`,
+      displayDateCn: `${y}年${m}月${d}日`,
+      year: y,
+      month: m,
+      day: d,
+      archiveId,
+      title: raw.title || `Astronomy Picture of the Day (${raw.date})`,
+      credit: (raw.copyright || "NASA / APOD").replace(/\s+/g, " ").trim(),
+      explanation: raw.explanation || "",
+      rawImageUrl: raw.hdurl || raw.url,
+      imageUrl: raw.url,
+      nasaUrl: `https://apod.nasa.gov/apod/ap${yy}${String(m).padStart(2, "0")}${String(d).padStart(2, "0")}.html`,
+      lunarPhase: computeLunarPhaseClient(y, m, d),
+      isExactBirthday: exactYear !== null && y === exactYear,
+    };
+  }
+
+  async function fetchClientSingleApod(y, m, d, exactYear) {
+    const dateKey = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const cacheKey = `cosmos_apod_v1_${dateKey}`;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (parsed && parsed.imageUrl) {
+          parsed.isExactBirthday = exactYear !== null && y === exactYear;
+          return parsed;
+        }
+        return null;
+      }
+    } catch (_) {}
+
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      const res = await fetch(`https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&date=${dateKey}`, {
+        signal: ctrl.signal,
+      });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      const raw = await res.json();
+      const item = normalizeClientApod(raw, exactYear);
+      try { localStorage.setItem(cacheKey, JSON.stringify(item || { imageUrl: null })); } catch (_) {}
+      return item;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function fetchStaticApodCollection(year, month, day, preferredPhotoDate, singleMode) {
+    const birthLunar = year ? computeLunarPhaseClient(year, month, day) : null;
+    if (singleMode && preferredPhotoDate && /^\d{4}-\d{2}-\d{2}$/.test(preferredPhotoDate)) {
+      const [py, pm, pd] = preferredPhotoDate.split("-").map((n) => parseInt(n, 10));
+      const one = await fetchClientSingleApod(py, pm, pd, year);
+      if (one) {
+        return {
+          query: { year, month, day },
+          birthLunarPhase: birthLunar,
+          count: 1,
+          items: [one],
+        };
+      }
+    }
+
+    const nowYear = new Date().getFullYear();
+    const candidates = [];
+    if (year && year >= 1995 && year <= nowYear) candidates.push(year);
+    for (const y of [2024, 2022, 2019, 2015, 2005]) {
+      if (y <= nowYear && !candidates.includes(y)) candidates.push(y);
+      if (candidates.length >= 4) break;
+    }
+
+    const settled = await Promise.all(candidates.map((y) => fetchClientSingleApod(y, month, day, year)));
+    const items = settled.filter(Boolean);
+    return {
+      query: { year, month, day },
+      birthLunarPhase: birthLunar,
+      count: items.length,
+      items,
+    };
+  }
+
   async function loadDateArchive(year, month, day, preferredPhotoDate = null, singleMode = false) {
     stageLoading.classList.add("visible");
     loadingLabel.textContent = singleMode
@@ -389,17 +510,33 @@
     sheetCount.textContent = "检索中…";
 
     try {
-      const params = new URLSearchParams({ month: String(month), day: String(day) });
-      if (year) params.set("year", String(year));
-      if (singleMode && preferredPhotoDate) {
-        params.set("photo", preferredPhotoDate);
-        params.set("single", "1");
+      let data = null;
+      try {
+        const params = new URLSearchParams({ month: String(month), day: String(day) });
+        if (year) params.set("year", String(year));
+        if (singleMode && preferredPhotoDate) {
+          params.set("photo", preferredPhotoDate);
+          params.set("single", "1");
+        }
+        const res = await fetch(`./api/apod?${params.toString()}`);
+        const ctype = res.headers.get("content-type") || "";
+        if (res.ok && ctype.includes("application/json")) {
+          data = await res.json();
+        } else if (res.status === 400 && ctype.includes("application/json")) {
+          const errData = await res.json();
+          throw new Error(errData.error || "请输入有效的日期");
+        }
+      } catch (backendErr) {
+        if (backendErr.message && backendErr.message.includes("有效")) throw backendErr;
       }
 
-      const res = await fetch(`/api/apod?${params.toString()}`);
-      const data = await res.json();
-      if (!res.ok || !data.items || data.items.length === 0) {
-        throw new Error(data.error || "该日期暂无可用 NASA 照片，请尝试相邻日期。");
+      // Static hosting (GitHub Pages): fallback seamlessly to NASA APOD API
+      if (!data) {
+        data = await fetchStaticApodCollection(year, month, day, preferredPhotoDate, singleMode);
+      }
+
+      if (!data || !data.items || data.items.length === 0) {
+        throw new Error("NASA 官方接口当前较忙或该日期为视频档案，请稍后重试或换一个相邻日期。");
       }
 
       state.query = data.query;
@@ -765,7 +902,12 @@
       downloadCanvas(canvas, `CosmosArchive_${item.date}_${state.style}_300DPI.png`);
       showToast("300 DPI 星图已导出");
     } catch (err) {
-      showToast(err.message || "导出失败，请重试");
+      if (item && item.rawImageUrl && /^https?:\/\//.test(item.imageUrl)) {
+        window.open(item.rawImageUrl, "_blank", "noopener");
+        showToast("静态版受 NASA 跨域限制，已为你打开高清原图（展签可直接导出）");
+      } else {
+        showToast(err.message || "导出失败，请重试");
+      }
     } finally {
       if (triggerBtn) {
         triggerBtn.disabled = false;
