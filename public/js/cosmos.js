@@ -97,9 +97,12 @@ export function buildDamRawUrl(year, month, filename) {
 export function getImageCandidates(item, width = 960) {
   const hdFn = extractFilename(item.hdImageUrl || item.rawImageUrl);
   const stdFn = extractFilename(item.rawImageUrl);
+  const isGif = /\.gif$/i.test(hdFn) || /\.gif$/i.test(stdFn);
   const list = [];
-  if (hdFn) list.push(buildDamDynamicUrl(item.year, item.month, hdFn, width));
-  if (stdFn && stdFn !== hdFn) list.push(buildDamDynamicUrl(item.year, item.month, stdFn, width));
+  if (!isGif) {
+    if (hdFn) list.push(buildDamDynamicUrl(item.year, item.month, hdFn, width));
+    if (stdFn && stdFn !== hdFn) list.push(buildDamDynamicUrl(item.year, item.month, stdFn, width));
+  }
   if (hdFn) list.push(buildDamRawUrl(item.year, item.month, hdFn));
   if (stdFn && stdFn !== hdFn) list.push(buildDamRawUrl(item.year, item.month, stdFn));
   return list.filter(Boolean);

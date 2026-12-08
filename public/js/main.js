@@ -128,8 +128,13 @@ function bindThumbImage(imgEl, candidates, altText) {
   let idx = 0;
   imgEl.onerror = () => {
     idx++;
-    if (idx < candidates.length) imgEl.src = candidates[idx];
-    else imgEl.onerror = null;
+    if (idx < candidates.length) {
+      imgEl.src = candidates[idx];
+    } else {
+      imgEl.onerror = null;
+      const card = imgEl.closest(".thumb-item");
+      if (card && !card.classList.contains("selected")) card.style.display = "none";
+    }
   };
   if (imgEl.src !== candidates[0]) imgEl.src = candidates[0];
 }

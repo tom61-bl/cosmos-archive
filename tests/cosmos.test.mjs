@@ -102,7 +102,7 @@ test("All 12 monthly shards cover 366/366 calendar days and >10,000 valid NASA D
       const hydrated = hydrateShardRecord(list[0], 2005);
       const candidates = getImageCandidates(hydrated, 960);
       assert.ok(
-        candidates[0].startsWith("https://assets.science.nasa.gov/dynamicimage/"),
+        candidates[0].startsWith("https://assets.science.nasa.gov/"),
         `Invalid DAM candidate URL on ${mm}-${dd}: ${candidates[0]}`
       );
     }
