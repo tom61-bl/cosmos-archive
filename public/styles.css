@@ -1788,10 +1788,7 @@ html[data-mode="gift"].is-revealing .placard {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .gift-veil,
-  .toast,
-  .live-apod-img {
-    transition: none !important;
+  [data-wall="gallery"] .gallery-wall::before {
     animation: none !important;
   }
 }
