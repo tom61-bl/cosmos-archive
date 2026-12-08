@@ -89,6 +89,7 @@
       <div class="gallery-wall" id="galleryWall">
         <div class="stage-top-meta">
           <span id="stageArchiveCode">NASA ARCHIVE · AP050713</span>
+          <span class="develop-status" id="developStatus" aria-live="polite"></span>
           <div class="stage-actions">
             <button type="button" id="btnDevelop" class="micro-btn">重播显影</button>
             <a id="nasaSourceLink" href="https://apod.nasa.gov/apod/ap050713.html" target="_blank" rel="noopener" class="nasa-source-link">NASA 官方原页 ↗</a>
@@ -210,7 +211,25 @@
               </div>
             </div>
 
-            <!-- STYLE 5: Silver Gelatin Carbon Polaroid (文艺暗房 · 黑卡棉纸) -->
+            <!-- STYLE 5: Gallery Pure White Box Frame (极简纯白 · 美术馆立体白框) -->
+            <div class="frame-shell frame-white" id="frame-white">
+              <div class="museum-glass-sheen"></div>
+              <div class="white-rabbet">
+                <div class="white-mat paper-grain">
+                  <div class="white-bevel-window">
+                    <div class="white-photo-well">
+                      <img class="art-img-landscape live-apod-img" alt="NASA APOD" />
+                    </div>
+                  </div>
+                  <div class="white-caption-bar">
+                    <div class="white-cap-title live-title">—</div>
+                    <div class="white-cap-meta"><span class="live-archive-id">—</span> · <span class="live-date-dot">—</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STYLE 6: Silver Gelatin Carbon Polaroid (文艺暗房 · 黑卡棉纸) -->
             <div class="frame-shell frame-carbon dark-grain" id="frame-carbon">
               <div class="museum-glass-sheen"></div>
               <div class="carbon-pocket">
@@ -251,39 +270,52 @@
         <div class="rail-section-label">装裱材质与风格</div>
         <div class="style-list" id="styleList">
           <button type="button" class="style-row active" data-style="bauhaus">
+            <span class="style-swatch swatch-bauhaus" aria-hidden="true"></span>
             <div class="style-row-main">
               <span class="style-row-name">Bauhaus 金属杆悬浮亚克力</span>
-              <span class="style-row-desc">拉丝不锈钢圆杆 · 光学透明亚克力夹板</span>
+              <span class="style-row-desc">拉丝不锈钢圆杆 · 双层光学折射边亚克力</span>
             </div>
-            <span class="style-row-tag">职场极简</span>
+            <span class="style-row-tag">金属极简</span>
           </button>
           <button type="button" class="style-row" data-style="walnut">
+            <span class="style-swatch swatch-walnut" aria-hidden="true"></span>
             <div class="style-row-main">
-              <span class="style-row-name">MoMA 烟熏胡桃木与厚棉卡纸</span>
-              <span class="style-row-desc">45° 斜切卡纸内框 · 哑光拉丝黄铜铭牌</span>
+              <span class="style-row-name">MoMA 烟熏胡桃实木与厚棉卡纸</span>
+              <span class="style-row-desc">45° 实木斜角框 · 厚棉卡纸与拉丝黄铜铭牌</span>
             </div>
-            <span class="style-row-tag">沉稳典藏</span>
+            <span class="style-row-tag">实木典藏</span>
           </button>
           <button type="button" class="style-row" data-style="polaroid">
+            <span class="style-swatch swatch-pearl" aria-hidden="true"></span>
             <div class="style-row-main">
-              <span class="style-row-name">SX-70 珍珠棉纸拍立得</span>
-              <span class="style-row-desc">内凹相纸窗口 · 温润棉纸纹理与衬线手写体</span>
+              <span class="style-row-name">SX-70 珍珠彩贝棉纸拍立得</span>
+              <span class="style-row-desc">柔彩贝母微光棉纸 · 内凹相纸窗口与手写感落款</span>
             </div>
-            <span class="style-row-tag">温柔少女</span>
+            <span class="style-row-tag">珍珠彩色</span>
+          </button>
+          <button type="button" class="style-row" data-style="white">
+            <span class="style-swatch swatch-white" aria-hidden="true"></span>
+            <div class="style-row-main">
+              <span class="style-row-name">Gallery 象牙纯白美术馆立体框</span>
+              <span class="style-row-desc">哑光烤漆纯白实木 · 极简厚卡纸留白</span>
+            </div>
+            <span class="style-row-tag">极简纯白</span>
           </button>
           <button type="button" class="style-row" data-style="observatory">
+            <span class="style-swatch swatch-black" aria-hidden="true"></span>
             <div class="style-row-main">
-              <span class="style-row-name">Palomar 天文台玻璃底片档案</span>
-              <span class="style-row-desc">阳极氧化黑铝框 · 精密十字准星与观测遥测</span>
+              <span class="style-row-name">Palomar 天文台黑铝玻璃底片</span>
+              <span class="style-row-desc">阳极氧化黑铝框 · 精密十字准星与月相遥测</span>
             </div>
-            <span class="style-row-tag">宇宙硬核</span>
+            <span class="style-row-tag">硬核黑铝</span>
           </button>
           <button type="button" class="style-row" data-style="carbon">
+            <span class="style-swatch swatch-carbon" aria-hidden="true"></span>
             <div class="style-row-main">
               <span class="style-row-name">Silver Gelatin 黑卡棉纸银盐相纸</span>
               <span class="style-row-desc">深碳黑艺术卡纸 · 哑银印刷落款</span>
             </div>
-            <span class="style-row-tag">文艺暗房</span>
+            <span class="style-row-tag">暗房黑卡</span>
           </button>
         </div>
       </div>

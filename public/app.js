@@ -222,7 +222,7 @@
   }
 
   function setStyle(style) {
-    if (!["bauhaus", "walnut", "polaroid", "observatory", "carbon"].includes(style)) style = "bauhaus";
+    if (!["bauhaus", "walnut", "polaroid", "white", "observatory", "carbon"].includes(style)) style = "bauhaus";
     state.style = style;
     document.querySelectorAll(".style-row").forEach((r) => {
       r.classList.toggle("active", r.dataset.style === style);
@@ -230,7 +230,6 @@
     document.querySelectorAll(".frame-shell").forEach((f) => {
       f.classList.toggle("active", f.id === `frame-${style}`);
     });
-    // Ensure the newly active frame's image is populated immediately
     const item = state.items[state.selectedIndex];
     if (item) {
       const activeImg = document.querySelector(`#frame-${style} .live-apod-img`);
@@ -267,6 +266,11 @@
       const veil = document.getElementById("giftVeil");
       veil.classList.remove("unsealing");
       veil.setAttribute("aria-hidden", "false");
+      // Put active photo into unexposed latent paper state BEFORE unsealing so it never jumps in!
+      document.querySelectorAll(".live-apod-img").forEach((img) => {
+        img.classList.remove("is-developing");
+        img.classList.add("is-latent");
+      });
     } else {
       document.documentElement.removeAttribute("data-sealed");
     }
@@ -278,6 +282,7 @@
     document.documentElement.removeAttribute("data-mode");
     document.documentElement.removeAttribute("data-sealed");
     document.documentElement.classList.remove("is-revealing");
+    document.querySelectorAll(".live-apod-img").forEach((img) => img.classList.remove("is-latent"));
     syncUrl();
     if (state.singlePhotoLoaded) {
       const currentPhoto = state.items[state.selectedIndex]?.date || null;
@@ -475,12 +480,34 @@
   // =========================================================================
   // Apply Selected NASA APOD Item (Only decodes active frame for 5x speed!)
   // =========================================================================
+  let devTimers = [];
+  function clearDevelopTimers() {
+    devTimers.forEach((t) => clearTimeout(t));
+    devTimers = [];
+  }
+
   function triggerDevelopAnimation() {
     const activeImg = document.querySelector(`#frame-${state.style} .live-apod-img`);
+    const statusEl = document.getElementById("developStatus");
     if (!activeImg) return;
+
+    clearDevelopTimers();
     activeImg.classList.remove("is-developing");
+    activeImg.classList.add("is-latent");
     void activeImg.offsetWidth;
-    activeImg.classList.add("is-developing");
+
+    requestAnimationFrame(() => {
+      activeImg.classList.remove("is-latent");
+      activeImg.classList.add("is-developing");
+    });
+
+    if (statusEl) {
+      statusEl.textContent = "显影中 · 银盐潜影浮现…";
+      statusEl.classList.add("visible");
+      devTimers.push(setTimeout(() => { statusEl.textContent = "定影中 · 星光显色…"; }, 2200));
+      devTimers.push(setTimeout(() => { statusEl.textContent = "定影完成"; }, 4550));
+      devTimers.push(setTimeout(() => { statusEl.classList.remove("visible"); }, 6000));
+    }
   }
 
   function applySelectedItem(item, animate = true) {
@@ -756,13 +783,13 @@
   document.getElementById("btnUnsealGift").addEventListener("click", () => {
     const veil = document.getElementById("giftVeil");
     veil.classList.add("unsealing");
-    document.documentElement.classList.add("is-revealing");
-    // Trigger film developing right as the safelight veil begins lifting
-    triggerDevelopAnimation();
+    // Wait until the safelight veil lifts so the recipient actually watches the blank paper slowly develop!
     setTimeout(() => {
       document.documentElement.removeAttribute("data-sealed");
       veil.setAttribute("aria-hidden", "true");
-    }, 820);
+      document.documentElement.classList.add("is-revealing");
+      triggerDevelopAnimation();
+    }, 560);
   });
 
   document.getElementById("btnExitGiftMode").addEventListener("click", exitGiftMode);
@@ -876,8 +903,18 @@
         canvas.width = W; canvas.height = H;
         const isCarbon = state.style === "carbon";
 
-        ctx.fillStyle = isCarbon ? "#16171a" : "#f6f4ee";
-        ctx.fillRect(0, 0, W, H);
+        if (isCarbon) {
+          ctx.fillStyle = "#16171a";
+          ctx.fillRect(0, 0, W, H);
+        } else {
+          // Subtle pearlescent mother-of-pearl cotton paper gradient
+          const pGrad = ctx.createLinearGradient(0, 0, W, H);
+          pGrad.addColorStop(0, "#fcf5f7");
+          pGrad.addColorStop(0.5, "#f3f6fb");
+          pGrad.addColorStop(1, "#f5f0fa");
+          ctx.fillStyle = pGrad;
+          ctx.fillRect(0, 0, W, H);
+        }
         drawPaperGrain(ctx, W, H, isCarbon);
 
         const px = 76, py = 76, pw = W - 152, ph = 980;
@@ -939,6 +976,29 @@
         ctx.fillText(`${item.title}  ·  ${dateDot}`, W / 2, by + 76, bw - 44);
         ctx.font = "22px 'Newsreader', 'Noto Serif SC', Georgia, serif";
         ctx.fillText(ded, W / 2, by + 110, bw - 44);
+        ctx.textAlign = "left";
+      } else if (state.style === "white") {
+        // Gallery Pure White Box Frame Export
+        const W = 1800, H = 1220;
+        canvas.width = W; canvas.height = H;
+        ctx.fillStyle = "#fbfaf7";
+        ctx.fillRect(0, 0, W, H);
+        drawPaperGrain(ctx, W, H, false);
+
+        const padX = 110, padTop = 96, iw = W - padX * 2, ih = 860;
+        ctx.fillStyle = "#e1dfd8";
+        ctx.fillRect(padX - 10, padTop - 10, iw + 20, ih + 20);
+        drawCoverImage(ctx, img, padX, padTop, iw, ih);
+
+        const by = padTop + ih + 78;
+        ctx.fillStyle = "#1b1b19";
+        ctx.font = "500 34px 'Newsreader', 'Noto Serif SC', Georgia, serif";
+        ctx.fillText(item.title, padX, by, 1080);
+
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#827f77";
+        ctx.font = "21px 'IBM Plex Mono', monospace";
+        ctx.fillText(`${item.archiveId}  ·  ${dateDot}`, W - padX, by);
         ctx.textAlign = "left";
       } else if (state.style === "observatory") {
         const W = 1800, H = 1260;
