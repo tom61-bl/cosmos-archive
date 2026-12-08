@@ -1,9 +1,18 @@
 (() => {
+  const DEFAULT_MSG = "愿你永远有仰望星空的自由。";
+
   const state = {
+    mode: "curator", // "curator" | "gift"
     style: "bauhaus",
+    wall: "daylight",
     items: [],
     selectedIndex: 0,
-    dedication: "The Universe On Your Birthday.",
+    query: { year: 2005, month: 7, day: 13 },
+    birthLunarPhase: null,
+    to: "",
+    from: "",
+    dedication: DEFAULT_MSG,
+    singlePhotoLoaded: false,
   };
 
   // DOM References
@@ -16,29 +25,39 @@
   const sheetTitle = document.getElementById("sheetTitle");
   const sheetCount = document.getElementById("sheetCount");
   const sheetStrip = document.getElementById("sheetStrip");
+  const recipientInput = document.getElementById("recipientInput");
+  const senderInput = document.getElementById("senderInput");
   const dedicationInput = document.getElementById("dedicationInput");
   const rigScene = document.getElementById("rigScene");
   const rigObject = document.getElementById("rigObject");
   const wallShadow = document.getElementById("wallShadow");
+  const toastEl = document.getElementById("toast");
 
   // Populate Month & Day selects
   for (let m = 1; m <= 12; m++) {
     const opt = document.createElement("option");
     opt.value = String(m);
     opt.textContent = `${String(m).padStart(2, "0")} 月`;
-    if (m === 7) opt.selected = true;
     inputMonth.appendChild(opt);
   }
   for (let d = 1; d <= 31; d++) {
     const opt = document.createElement("option");
     opt.value = String(d);
     opt.textContent = `${String(d).padStart(2, "0")} 日`;
-    if (d === 13) opt.selected = true;
     inputDay.appendChild(opt);
   }
 
+  // Toast Notification
+  let toastTimer = null;
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("visible"), 2600);
+  }
+
   // =========================================================================
-  // Restrained, Museum-Grade Spring-Damped 3D Physics & Decoupled Wall Shadow
+  // On-Demand Spring-Damped 3D Physics (Zero Idle CPU / Battery Drain)
   // =========================================================================
   const physics = {
     targetRx: 0,
@@ -48,25 +67,14 @@
     glareX: 50,
     glareY: 50,
     hovering: false,
+    rafId: null,
   };
 
-  rigScene.addEventListener("mousemove", (e) => {
-    const rect = rigScene.getBoundingClientRect();
-    const nx = (e.clientX - rect.left) / rect.width;   // 0..1
-    const ny = (e.clientY - rect.top) / rect.height;   // 0..1
-    // Restrained ±5.5 deg max tilt — feels like a heavy physical gallery frame, not plastic
-    physics.targetRy = (nx - 0.5) * 11;
-    physics.targetRx = (0.5 - ny) * 9;
-    physics.glareX = nx * 100;
-    physics.glareY = ny * 100;
-    physics.hovering = true;
-  });
-
-  rigScene.addEventListener("mouseleave", () => {
-    physics.targetRx = 0;
-    physics.targetRy = 0;
-    physics.hovering = false;
-  });
+  function startPhysicsLoop() {
+    if (physics.rafId === null) {
+      physics.rafId = requestAnimationFrame(animatePhysics);
+    }
+  }
 
   function animatePhysics() {
     const ease = 0.085;
@@ -75,21 +83,143 @@
 
     rigObject.style.transform = `rotateX(${physics.curRx.toFixed(3)}deg) rotateY(${physics.curRy.toFixed(3)}deg)`;
 
-    // Decoupled wall cast shadow shifts opposite to the frame angle
     const sx = (-physics.curRy * 2.4).toFixed(2);
     const sy = (22 + physics.curRx * 2.2).toFixed(2);
     wallShadow.style.transform = `translate3d(${sx}px, ${sy}px, -36px) scale(0.96)`;
 
-    // Whisper-soft anti-reflective museum glass sheen
     const activeSheen = document.querySelector(`#frame-${state.style} .museum-glass-sheen`);
     if (activeSheen) {
       activeSheen.style.opacity = physics.hovering ? "1" : "0";
       activeSheen.style.backgroundPosition = `${(100 - physics.glareX).toFixed(1)}% ${(100 - physics.glareY).toFixed(1)}%`;
     }
 
-    requestAnimationFrame(animatePhysics);
+    const settled =
+      !physics.hovering &&
+      Math.abs(physics.targetRx - physics.curRx) < 0.004 &&
+      Math.abs(physics.targetRy - physics.curRy) < 0.004;
+
+    if (settled) {
+      physics.curRx = 0;
+      physics.curRy = 0;
+      rigObject.style.transform = "rotateX(0deg) rotateY(0deg)";
+      wallShadow.style.transform = "translate3d(0px, 22px, -36px) scale(0.96)";
+      physics.rafId = null;
+    } else {
+      physics.rafId = requestAnimationFrame(animatePhysics);
+    }
   }
-  requestAnimationFrame(animatePhysics);
+
+  rigScene.addEventListener("mousemove", (e) => {
+    const rect = rigScene.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width;
+    const ny = (e.clientY - rect.top) / rect.height;
+    physics.targetRy = (nx - 0.5) * 11;
+    physics.targetRx = (0.5 - ny) * 9;
+    physics.glareX = nx * 100;
+    physics.glareY = ny * 100;
+    physics.hovering = true;
+    startPhysicsLoop();
+  });
+
+  rigScene.addEventListener("mouseleave", () => {
+    physics.targetRx = 0;
+    physics.targetRy = 0;
+    physics.hovering = false;
+    startPhysicsLoop();
+  });
+
+  // =========================================================================
+  // URL State Serialization & Online Gift Mode
+  // =========================================================================
+  function buildShareUrl(giftMode = true) {
+    const url = new URL(window.location.href);
+    const params = new URLSearchParams();
+    if (state.query.year) params.set("y", String(state.query.year));
+    params.set("m", String(state.query.month));
+    params.set("d", String(state.query.day));
+    const item = state.items[state.selectedIndex];
+    if (item && item.date) params.set("p", item.date);
+    if (state.style !== "bauhaus") params.set("s", state.style);
+    if (state.wall !== "daylight") params.set("w", state.wall);
+    if (state.to) params.set("to", state.to);
+    if (state.from) params.set("from", state.from);
+    if (state.dedication && state.dedication !== DEFAULT_MSG) params.set("msg", state.dedication);
+    if (giftMode) params.set("mode", "gift");
+    url.search = params.toString();
+    return url.toString();
+  }
+
+  function syncUrl() {
+    if (state.mode === "gift") return;
+    try {
+      window.history.replaceState(null, "", buildShareUrl(false));
+    } catch (_) {
+      // Ignore history errors in restricted frames
+    }
+  }
+
+  function setWall(wall) {
+    if (!["daylight", "gallery", "study"].includes(wall)) wall = "daylight";
+    state.wall = wall;
+    document.documentElement.setAttribute("data-wall", wall);
+    document.querySelectorAll(".wall-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.wall === wall);
+    });
+  }
+
+  function setStyle(style) {
+    if (!["bauhaus", "walnut", "polaroid", "observatory", "carbon"].includes(style)) style = "bauhaus";
+    state.style = style;
+    document.querySelectorAll(".style-row").forEach((r) => {
+      r.classList.toggle("active", r.dataset.style === style);
+    });
+    document.querySelectorAll(".frame-shell").forEach((f) => {
+      f.classList.toggle("active", f.id === `frame-${style}`);
+    });
+  }
+
+  function updateGiftChrome() {
+    const yStr = state.query.year ? `${state.query.year} 年 ` : "";
+    const dateCn = `${yStr}${state.query.month} 月 ${state.query.day} 日`;
+    const veilTitle = state.to ? `致 ${state.to}` : "送给你的那一晚星空";
+    const barTitle = state.to ? `致 ${state.to} · ${dateCn}的宇宙` : `${dateCn}的生日宇宙`;
+
+    document.getElementById("giftVeilTitle").textContent = veilTitle;
+    document.getElementById("giftVeilMeta").textContent = `${dateCn} · NASA 官方天文档案为你定格的星光`;
+    document.getElementById("giftVeilFrom").textContent = state.from ? `—— ${state.from} 赠` : "";
+    document.getElementById("giftBarTitle").textContent = barTitle;
+
+    // Update page title for nice link previews / browser tab
+    document.title = state.to
+      ? `致 ${state.to} — ${dateCn}的宇宙 · Cosmos Archive`
+      : "COSMOS ARCHIVE — 生日宇宙策展馆";
+  }
+
+  function enterGiftMode(sealed = true) {
+    state.mode = "gift";
+    document.documentElement.setAttribute("data-mode", "gift");
+    if (sealed) {
+      document.documentElement.setAttribute("data-sealed", "true");
+      const veil = document.getElementById("giftVeil");
+      veil.classList.remove("unsealing");
+      veil.setAttribute("aria-hidden", "false");
+    } else {
+      document.documentElement.removeAttribute("data-sealed");
+    }
+    updateGiftChrome();
+  }
+
+  function exitGiftMode() {
+    state.mode = "curator";
+    document.documentElement.removeAttribute("data-mode");
+    document.documentElement.removeAttribute("data-sealed");
+    syncUrl();
+    if (state.singlePhotoLoaded) {
+      const currentPhoto = state.items[state.selectedIndex]?.date || null;
+      state.singlePhotoLoaded = false;
+      loadDateArchive(state.query.year, state.query.month, state.query.day, currentPhoto, false);
+    }
+  }
 
   // =========================================================================
   // Astronomical Lunar Phase SVG Renderer
@@ -100,24 +230,20 @@
       svg.innerHTML = "";
       return;
     }
-    const f = phase.fraction; // 0 = New, 0.25 = First Q, 0.5 = Full, 0.75 = Last Q
+    const f = phase.fraction;
     const r = 15;
     const cx = 18;
     const cy = 18;
     const waxing = f <= 0.5;
-    const k = Math.cos(2 * Math.PI * f); // 1 at new, 0 at quarter, -1 at full
+    const k = Math.cos(2 * Math.PI * f);
     const rx = Math.abs(k) * r;
-
-    // Dark base disc + illuminated hemisphere + elliptical terminator
     const sweepOuter = waxing ? 1 : 0;
-    const sweepInner = (waxing ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0));
+    const sweepInner = waxing ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
 
     let litPath = "";
     if (phase.illumination >= 98) {
       litPath = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#e8dfc8" />`;
-    } else if (phase.illumination <= 2) {
-      litPath = "";
-    } else {
+    } else if (phase.illumination > 2) {
       litPath = `<path d="M ${cx} ${cy - r} A ${r} ${r} 0 0 ${sweepOuter} ${cx} ${cy + r} A ${rx.toFixed(2)} ${r} 0 0 ${sweepInner} ${cx} ${cy - r} Z" fill="#e8dfc8" />`;
     }
 
@@ -125,6 +251,31 @@
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="#222326" stroke="rgba(24,24,23,0.28)" stroke-width="1" />
       ${litPath}
     `;
+  }
+
+  function getActiveLunarPhase(item) {
+    return state.birthLunarPhase || (item ? item.lunarPhase : null);
+  }
+
+  function syncPersonalCopy() {
+    const ded = state.dedication || DEFAULT_MSG;
+    document.querySelectorAll(".live-dedication").forEach((el) => {
+      el.textContent = ded;
+    });
+
+    const yStr = state.query.year ? `${state.query.year}.` : "";
+    const mdStr = `${String(state.query.month).padStart(2, "0")}.${String(state.query.day).padStart(2, "0")}`;
+    const subtag = state.to
+      ? `FOR ${state.to} · ${yStr}${mdStr}`
+      : `THE UNIVERSE ON ${yStr}${mdStr}`;
+    document.getElementById("placardSubtag").textContent = subtag;
+
+    document.getElementById("placardFooterLeft").textContent = state.from
+      ? `CURATED BY ${state.from}`
+      : "PRIVATE EXHIBITION";
+    document.getElementById("placardFooterRight").textContent = "ED. 1 / 1";
+
+    updateGiftChrome();
   }
 
   // =========================================================================
@@ -157,15 +308,13 @@
       el.textContent = `${item.archiveId} · ${item.displayDateEn} · ${item.credit}`;
     });
 
-    const lunarShort = item.lunarPhase
-      ? `${item.lunarPhase.nameCn} (${item.lunarPhase.illumination}%)`
-      : "—";
+    const lunar = getActiveLunarPhase(item);
+    const lunarShort = lunar ? `${lunar.nameCn} (${lunar.illumination}%)` : "—";
     document.querySelectorAll(".live-lunar-short").forEach((el) => { el.textContent = lunarShort; });
 
     document.getElementById("stageArchiveCode").textContent =
       `NASA ARCHIVE · ${item.archiveId} · ${item.displayDateEn.toUpperCase()}`;
-    const srcLink = document.getElementById("nasaSourceLink");
-    srcLink.href = item.nasaUrl;
+    document.getElementById("nasaSourceLink").href = item.nasaUrl;
 
     // Placard fields
     document.getElementById("placardDate").textContent = `${item.displayDateEn} / ${item.displayDateCn}`;
@@ -173,13 +322,24 @@
     document.getElementById("placardExplanation").textContent =
       item.explanation || "Official NASA Astronomy Picture of the Day archival photograph.";
 
-    renderLunarSvg(item.lunarPhase);
-    const yearsAgo = Math.max(0, ((Date.now() - new Date(item.date).getTime()) / (365.25 * 86400 * 1000))).toFixed(1);
-    document.getElementById("placardLunarText").innerHTML = item.lunarPhase
-      ? `当日月相：<strong>${item.lunarPhase.nameCn}</strong>（${item.lunarPhase.nameEn} · 亮面 ${item.lunarPhase.illumination}%）<br/>那一天抵达地球的星光，至今已继续穿越宇宙约 <strong>${yearsAgo}</strong> 年。`
+    renderLunarSvg(lunar);
+
+    // Anchor "years ago" to real birth year when provided (supports pre-1995 birthdays too!)
+    const anchorDateStr = state.query.year
+      ? `${state.query.year}-${String(state.query.month).padStart(2, "0")}-${String(state.query.day).padStart(2, "0")}`
+      : item.date;
+    const elapsedDays = Math.max(0, Math.floor((Date.now() - new Date(anchorDateStr).getTime()) / 86400000));
+    const elapsedYears = (elapsedDays / 365.25).toFixed(1);
+    const lunarLabel = state.birthLunarPhase && state.query.year
+      ? `出生当晚（${state.query.year}.${String(state.query.month).padStart(2, "0")}.${String(state.query.day).padStart(2, "0")}）月相`
+      : "当日月相";
+
+    document.getElementById("placardLunarText").innerHTML = lunar
+      ? `${lunarLabel}：<strong>${lunar.nameCn}</strong>（${lunar.nameEn} · 亮面 ${lunar.illumination}%）<br/>那一晚抵达地球的星光，至今已陪伴你走过 <strong>${elapsedDays.toLocaleString()}</strong> 天（约 ${elapsedYears} 年）。`
       : "";
 
-    // Update contact sheet highlight
+    syncPersonalCopy();
+
     document.querySelectorAll(".thumb-item").forEach((btn, idx) => {
       btn.classList.toggle("selected", idx === state.selectedIndex);
     });
@@ -210,6 +370,7 @@
       btn.addEventListener("click", () => {
         state.selectedIndex = idx;
         applySelectedItem(item, true);
+        syncUrl();
       });
       sheetStrip.appendChild(btn);
     });
@@ -218,16 +379,22 @@
   // =========================================================================
   // Live NASA Backend Fetch
   // =========================================================================
-  async function loadDateArchive(year, month, day) {
+  async function loadDateArchive(year, month, day, preferredPhotoDate = null, singleMode = false) {
     stageLoading.classList.add("visible");
-    loadingLabel.textContent = year
-      ? `正在从 NASA 官方档案库并行检索 ${year} 年 ${month} 月 ${day} 日及同日历年真实星图…`
-      : `正在从 NASA 官方档案库并行检索历年 ${month} 月 ${day} 日真实星图…`;
+    loadingLabel.textContent = singleMode
+      ? "正在从 NASA 官方档案库调取为你封存的星光…"
+      : year
+        ? `正在并行检索 ${year} 年 ${month} 月 ${day} 日及历年同日真实 NASA 星图…`
+        : `正在并行检索历年 ${month} 月 ${day} 日真实 NASA 星图…`;
     sheetCount.textContent = "检索中…";
 
     try {
       const params = new URLSearchParams({ month: String(month), day: String(day) });
       if (year) params.set("year", String(year));
+      if (singleMode && preferredPhotoDate) {
+        params.set("photo", preferredPhotoDate);
+        params.set("single", "1");
+      }
 
       const res = await fetch(`/api/apod?${params.toString()}`);
       const data = await res.json();
@@ -235,13 +402,24 @@
         throw new Error(data.error || "该日期暂无可用 NASA 照片，请尝试相邻日期。");
       }
 
+      state.query = data.query;
+      state.birthLunarPhase = data.birthLunarPhase || null;
       state.items = data.items;
-      state.selectedIndex = 0;
+      state.singlePhotoLoaded = singleMode && data.items.length === 1;
+
+      let idx = 0;
+      if (preferredPhotoDate) {
+        const found = data.items.findIndex((it) => it.date === preferredPhotoDate);
+        if (found >= 0) idx = found;
+      }
+      state.selectedIndex = idx;
+
       renderContactSheet(data.query, data.items);
-      applySelectedItem(data.items[0], true);
+      applySelectedItem(data.items[idx], state.mode !== "gift");
+      syncUrl();
     } catch (err) {
       sheetCount.textContent = err.message;
-      alert(err.message);
+      showToast(err.message);
     } finally {
       stageLoading.classList.remove("visible");
     }
@@ -252,45 +430,90 @@
     const y = inputYear.value.trim();
     const m = parseInt(inputMonth.value, 10);
     const d = parseInt(inputDay.value, 10);
-    loadDateArchive(y ? parseInt(y, 10) : null, m, d);
+    loadDateArchive(y ? parseInt(y, 10) : null, m, d, null, false);
   });
 
   // =========================================================================
-  // Style Switcher, Wall Lighting, Dedication Sync
+  // Event Listeners: Style, Wall, Personalization, Gift Share & Unseal
   // =========================================================================
   document.querySelectorAll(".style-row").forEach((row) => {
     row.addEventListener("click", () => {
-      const s = row.dataset.style;
-      state.style = s;
-      document.querySelectorAll(".style-row").forEach((r) => r.classList.toggle("active", r === row));
-      document.querySelectorAll(".frame-shell").forEach((f) => f.classList.toggle("active", f.id === `frame-${s}`));
+      setStyle(row.dataset.style);
+      syncUrl();
     });
   });
 
   document.querySelectorAll(".wall-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const w = btn.dataset.wall;
-      document.documentElement.setAttribute("data-wall", w);
-      document.querySelectorAll(".wall-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      setWall(btn.dataset.wall);
+      syncUrl();
     });
   });
 
+  recipientInput.addEventListener("input", () => {
+    state.to = recipientInput.value.trim();
+    syncPersonalCopy();
+    syncUrl();
+  });
+
+  senderInput.addEventListener("input", () => {
+    state.from = senderInput.value.trim();
+    syncPersonalCopy();
+    syncUrl();
+  });
+
   dedicationInput.addEventListener("input", () => {
-    state.dedication = dedicationInput.value.trim() || "The Universe On Your Birthday.";
-    document.querySelectorAll(".live-dedication").forEach((el) => { el.textContent = state.dedication; });
+    state.dedication = dedicationInput.value.trim() || DEFAULT_MSG;
+    syncPersonalCopy();
+    syncUrl();
   });
 
   document.getElementById("btnDevelop").addEventListener("click", triggerDevelopAnimation);
 
+  document.getElementById("btnCopyGiftLink").addEventListener("click", async () => {
+    const shareUrl = buildShareUrl(true);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const tmp = document.createElement("textarea");
+        tmp.value = shareUrl;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+      }
+      showToast("专属礼物链接已复制，可直接发给 TA");
+    } catch (_) {
+      window.prompt("复制下方专属礼物链接发给 TA：", shareUrl);
+    }
+  });
+
+  document.getElementById("btnPreviewGift").addEventListener("click", () => {
+    enterGiftMode(true);
+  });
+
+  document.getElementById("btnUnsealGift").addEventListener("click", () => {
+    const veil = document.getElementById("giftVeil");
+    veil.classList.add("unsealing");
+    setTimeout(() => {
+      document.documentElement.removeAttribute("data-sealed");
+      veil.setAttribute("aria-hidden", "true");
+      triggerDevelopAnimation();
+    }, 620);
+  });
+
+  document.getElementById("btnExitGiftMode").addEventListener("click", exitGiftMode);
+
   // =========================================================================
-  // 300 DPI Print-Ready Canvas Exporters (Zero CORS via /api/image proxy)
+  // 300 DPI Print-Ready Canvas Exporters (CJK-Safe + Fonts Ready + Paper Grain)
   // =========================================================================
   function loadImageElement(src) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => resolve(img);
-      img.onerror = reject;
+      img.onerror = () => reject(new Error("星图加载失败，请稍后重试"));
       img.src = src;
     });
   }
@@ -302,99 +525,136 @@
     a.click();
   }
 
-  function wrapCanvasText(ctx, text, x, y, maxW, lineH) {
-    const words = text.split(/\s+/);
+  // Handles both English words and CJK characters without overflowing maxW
+  function wrapCanvasText(ctx, text, x, y, maxW, lineH, maxLines = 99) {
+    const tokens = String(text || "").match(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]|[^\s\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]+|\s+/g) || [];
     let line = "";
     let curY = y;
-    for (const w of words) {
-      const test = line ? `${line} ${w}` : w;
+    let linesDrawn = 0;
+
+    for (const tok of tokens) {
+      if (!line && /^\s+$/.test(tok)) continue;
+      const test = line + tok;
       if (ctx.measureText(test).width > maxW && line) {
-        ctx.fillText(line, x, curY);
+        linesDrawn++;
+        if (linesDrawn >= maxLines) {
+          ctx.fillText(line.trimEnd() + "…", x, curY);
+          return curY + lineH;
+        }
+        ctx.fillText(line.trimEnd(), x, curY);
         curY += lineH;
-        line = w;
+        line = /^\s+$/.test(tok) ? "" : tok;
       } else {
         line = test;
       }
     }
-    if (line) {
-      ctx.fillText(line, x, curY);
+    if (line.trim()) {
+      ctx.fillText(line.trimEnd(), x, curY);
       curY += lineH;
     }
     return curY;
   }
 
-  // Export 1: Styled 300 DPI Print Photo
-  document.getElementById("btnExportPhoto").addEventListener("click", async () => {
+  // Subtle tactile cotton-paper grain on exported 300 DPI canvases
+  function drawPaperGrain(ctx, W, H, isDark = false) {
+    ctx.save();
+    ctx.fillStyle = isDark ? "rgba(255,255,255,0.022)" : "rgba(24,22,18,0.022)";
+    let seed = 1337;
+    const count = Math.floor((W * H) / 420);
+    for (let i = 0; i < count; i++) {
+      seed = (seed * 16807) % 2147483647;
+      const rx = seed % W;
+      seed = (seed * 16807) % 2147483647;
+      const ry = seed % H;
+      ctx.fillRect(rx, ry, 2, 2);
+    }
+    ctx.restore();
+  }
+
+  function drawCoverImage(ctx, img, x, y, w, h) {
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale;
+    const dh = img.naturalHeight * scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, y, w, h);
+    ctx.clip();
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    ctx.restore();
+  }
+
+  async function exportStyledPhoto(triggerBtn) {
     const item = state.items[state.selectedIndex];
     if (!item) return;
 
-    const canvas = document.getElementById("exportCanvas");
-    const ctx = canvas.getContext("2d");
-    const img = await loadImageElement(item.imageUrl);
-    const dateDot = item.date.replace(/-/g, ".");
-    const ded = state.dedication;
+    const origText = triggerBtn ? triggerBtn.textContent : "";
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "生成 300 DPI…";
+    }
 
-    if (state.style === "polaroid" || state.style === "carbon") {
-      const W = 1200, H = 1520;
-      canvas.width = W; canvas.height = H;
-      const isCarbon = state.style === "carbon";
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const img = await loadImageElement(item.imageUrl);
+      const canvas = document.getElementById("exportCanvas");
+      const ctx = canvas.getContext("2d");
+      const dateDot = item.date.replace(/-/g, ".");
+      const ded = state.dedication;
+      const lunar = getActiveLunarPhase(item);
 
-      ctx.fillStyle = isCarbon ? "#16171a" : "#f6f4ee";
-      ctx.fillRect(0, 0, W, H);
+      if (state.style === "polaroid" || state.style === "carbon") {
+        const W = 1200, H = 1520;
+        canvas.width = W; canvas.height = H;
+        const isCarbon = state.style === "carbon";
 
-      const px = 76, py = 76, pw = W - 152, ph = 980;
-      ctx.fillStyle = "#08090c";
-      ctx.fillRect(px - 2, py - 2, pw + 4, ph + 4);
+        ctx.fillStyle = isCarbon ? "#16171a" : "#f6f4ee";
+        ctx.fillRect(0, 0, W, H);
+        drawPaperGrain(ctx, W, H, isCarbon);
 
-      const scale = Math.max(pw / img.naturalWidth, ph / img.naturalHeight);
-      const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-      ctx.save();
-      ctx.beginPath(); ctx.rect(px, py, pw, ph); ctx.clip();
-      ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
-      ctx.restore();
+        const px = 76, py = 76, pw = W - 152, ph = 980;
+        ctx.fillStyle = "#08090c";
+        ctx.fillRect(px - 2, py - 2, pw + 4, ph + 4);
+        drawCoverImage(ctx, img, px, py, pw, ph);
 
-      ctx.fillStyle = isCarbon ? "#f0eee9" : "#1f1d1a";
-      ctx.font = "italic 600 50px 'Cormorant Garamond', Georgia, serif";
-      ctx.fillText(item.title, px, 1170, pw - 190);
+        ctx.fillStyle = isCarbon ? "#f0eee9" : "#1f1d1a";
+        ctx.font = "500 44px 'Newsreader', 'Noto Serif SC', Georgia, serif";
+        ctx.fillText(item.title, px, 1166, pw - 210);
 
-      ctx.textAlign = "right";
-      ctx.fillStyle = isCarbon ? "#7c7a74" : "#8c8478";
-      ctx.font = "26px 'IBM Plex Mono', monospace";
-      ctx.fillText(dateDot, W - px, 1168);
-      ctx.textAlign = "left";
+        ctx.textAlign = "right";
+        ctx.fillStyle = isCarbon ? "#7c7a74" : "#8c8478";
+        ctx.font = "24px 'IBM Plex Mono', monospace";
+        ctx.fillText(dateDot, W - px, 1164);
+        ctx.textAlign = "left";
 
-      ctx.fillStyle = isCarbon ? "#a3a099" : "#57524b";
-      ctx.font = "32px 'Cormorant Garamond', 'Noto Serif SC', serif";
-      ctx.fillText(ded, px, 1240, pw);
+        ctx.fillStyle = isCarbon ? "#b4b0a8" : "#4f4a43";
+        ctx.font = "30px 'Newsreader', 'Noto Serif SC', serif";
+        wrapCanvasText(ctx, ded, px, 1228, pw, 44, 2);
 
-      ctx.fillStyle = isCarbon ? "rgba(255,255,255,0.12)" : "rgba(24,24,23,0.12)";
-      ctx.fillRect(px, 1345, pw, 2);
+        ctx.fillStyle = isCarbon ? "rgba(255,255,255,0.12)" : "rgba(24,24,23,0.12)";
+        ctx.fillRect(px, 1345, pw, 2);
 
-      ctx.fillStyle = isCarbon ? "#6f6d68" : "#9a9389";
-      ctx.font = "22px 'IBM Plex Mono', monospace";
-      ctx.fillText(`NASA · ${item.archiveId}`, px, 1400);
-      ctx.textAlign = "right";
-      ctx.fillText(isCarbon ? "SILVER GELATIN ARCHIVE" : "PEARL COTTON EDITION", W - px, 1400);
-      ctx.textAlign = "left";
-    } else {
-      const W = 1800, H = 1200;
-      canvas.width = W; canvas.height = H;
-
-      if (state.style === "walnut") {
+        ctx.fillStyle = isCarbon ? "#6f6d68" : "#8f897f";
+        ctx.font = "21px 'IBM Plex Mono', monospace";
+        ctx.fillText(`NASA · ${item.archiveId}`, px, 1400);
+        ctx.textAlign = "right";
+        const rightFoot = state.to
+          ? `FOR ${state.to.toUpperCase()}`
+          : (isCarbon ? "SILVER GELATIN ARCHIVE" : "PEARL COTTON EDITION");
+        ctx.fillText(rightFoot, W - px, 1400);
+        ctx.textAlign = "left";
+      } else if (state.style === "walnut") {
+        const W = 1800, H = 1200;
+        canvas.width = W; canvas.height = H;
         ctx.fillStyle = "#f2efe8";
         ctx.fillRect(0, 0, W, H);
-        const padX = 110, padTop = 95, iw = W - padX * 2, ih = 835;
+        drawPaperGrain(ctx, W, H, false);
+
+        const padX = 110, padTop = 92, iw = W - padX * 2, ih = 830;
         ctx.fillStyle = "#d5cfc3";
         ctx.fillRect(padX - 10, padTop - 10, iw + 20, ih + 20);
-        const scale = Math.max(iw / img.naturalWidth, ih / img.naturalHeight);
-        const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(padX, padTop, iw, ih); ctx.clip();
-        ctx.drawImage(img, padX + (iw - dw) / 2, padTop + (ih - dh) / 2, dw, dh);
-        ctx.restore();
+        drawCoverImage(ctx, img, padX, padTop, iw, ih);
 
-        // Satin Brass Plaque
-        const bw = 680, bh = 126, bx = (W - bw) / 2, by = 995;
+        const bw = 720, bh = 132, bx = (W - bw) / 2, by = 988;
         const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
         grad.addColorStop(0, "#c8b27c");
         grad.addColorStop(0.5, "#ad955c");
@@ -406,136 +666,271 @@
         ctx.fillStyle = "#241b0c";
         ctx.font = "18px 'IBM Plex Mono', monospace";
         ctx.fillText(`NASA · APOD ARCHIVE · ${item.archiveId}`, W / 2, by + 34);
-        ctx.font = "700 32px 'Cormorant Garamond', Georgia, serif";
-        ctx.fillText(`${item.title}  ·  ${dateDot}`, W / 2, by + 76, bw - 40);
-        ctx.font = "italic 22px 'Cormorant Garamond', Georgia, serif";
-        ctx.fillText(ded, W / 2, by + 108, bw - 40);
+        ctx.font = "600 30px 'Newsreader', 'Noto Serif SC', Georgia, serif";
+        ctx.fillText(`${item.title}  ·  ${dateDot}`, W / 2, by + 76, bw - 44);
+        ctx.font = "22px 'Newsreader', 'Noto Serif SC', Georgia, serif";
+        ctx.fillText(ded, W / 2, by + 110, bw - 44);
+        ctx.textAlign = "left";
+      } else if (state.style === "observatory") {
+        // Palomar Observatory Glass Plate (Anodized Dark Aluminum + Precision Ticks + Telemetry)
+        const W = 1800, H = 1260;
+        canvas.width = W; canvas.height = H;
+        ctx.fillStyle = "#111214";
+        ctx.fillRect(0, 0, W, H);
+        drawPaperGrain(ctx, W, H, true);
+
+        const pad = 74;
+        ctx.strokeStyle = "rgba(242,240,235,0.16)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(28, 28, W - 56, H - 56);
+
+        ctx.fillStyle = "#9d9a92";
+        ctx.font = "20px 'IBM Plex Mono', monospace";
+        ctx.fillText(`NASA / GSFC · ARCHIVAL PLATE ${item.archiveId}`, pad, 86);
+        ctx.textAlign = "right";
+        ctx.fillText(dateDot, W - pad, 86);
+        ctx.textAlign = "left";
+
+        const ix = pad, iy = 112, iw = W - pad * 2, ih = 910;
+        drawCoverImage(ctx, img, ix, iy, iw, ih);
+
+        // Precision corner fiducial ticks
+        ctx.strokeStyle = "rgba(255,255,255,0.65)";
+        ctx.lineWidth = 2;
+        const tk = 24;
+        [[ix + 16, iy + 16, 1, 1], [ix + iw - 16, iy + 16, -1, 1], [ix + 16, iy + ih - 16, 1, -1], [ix + iw - 16, iy + ih - 16, -1, -1]]
+          .forEach(([tx, ty, dx, dy]) => {
+            ctx.beginPath();
+            ctx.moveTo(tx, ty + dy * tk);
+            ctx.lineTo(tx, ty);
+            ctx.lineTo(tx + dx * tk, ty);
+            ctx.stroke();
+          });
+
+        // Telemetry footer
+        const ty = iy + ih + 52;
+        ctx.fillStyle = "#77746d";
+        ctx.font = "17px 'IBM Plex Mono', monospace";
+        ctx.fillText("SUBJECT", pad, ty);
+        ctx.fillText("LUNAR PHASE", pad + 680, ty);
+        ctx.textAlign = "right";
+        ctx.fillText("CREDIT", W - pad, ty);
+        ctx.textAlign = "left";
+
+        ctx.fillStyle = "#f2f0eb";
+        ctx.font = "500 25px 'Inter', 'Noto Sans SC', sans-serif";
+        ctx.fillText(item.title, pad, ty + 38, 640);
+        ctx.fillText(lunar ? `${lunar.nameCn} (${lunar.illumination}%)` : "—", pad + 680, ty + 38, 420);
+        ctx.textAlign = "right";
+        ctx.fillText(item.credit, W - pad, ty + 38, 520);
         ctx.textAlign = "left";
       } else {
-        // Bauhaus / Observatory Landscape 6-inch Print
-        const barH = 152, imgH = H - barH;
-        ctx.fillStyle = "#0d0e11";
+        // Bauhaus Minimalist Suspension Print (Crisp Gallery White Card + Swiss Grid)
+        const W = 1800, H = 1220;
+        canvas.width = W; canvas.height = H;
+        ctx.fillStyle = "#f9f8f5";
         ctx.fillRect(0, 0, W, H);
-        const scale = Math.max(W / img.naturalWidth, imgH / img.naturalHeight);
-        const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
-        ctx.save();
-        ctx.beginPath(); ctx.rect(0, 0, W, imgH); ctx.clip();
-        ctx.drawImage(img, (W - dw) / 2, (imgH - dh) / 2, dw, dh);
-        ctx.restore();
+        drawPaperGrain(ctx, W, H, false);
 
-        ctx.fillStyle = "rgba(255,255,255,0.16)";
-        ctx.fillRect(0, imgH, W, 2);
+        const pad = 64, imgH = 930, iw = W - pad * 2;
+        drawCoverImage(ctx, img, pad, pad, iw, imgH);
 
-        ctx.fillStyle = "#f3f4f6";
-        ctx.font = "600 40px 'Inter', -apple-system, sans-serif";
-        ctx.fillText(item.title, 44, imgH + 62, 1260);
-        ctx.fillStyle = "#9ca3af";
-        ctx.font = "22px 'IBM Plex Mono', monospace";
-        ctx.fillText(`${item.archiveId}  ·  ${item.displayDateEn}  ·  ${item.credit}`, 44, imgH + 108, 1300);
+        // Minimalist corner registration pins
+        ctx.fillStyle = "#b5b2aa";
+        [[28, 28], [W - 28, 28], [28, H - 28], [W - 28, H - 28]].forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, 7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const by = pad + imgH + 56;
+        ctx.fillStyle = "#171716";
+        ctx.font = "600 34px 'Inter', 'Noto Sans SC', sans-serif";
+        ctx.fillText(item.title, pad, by, 1220);
+
+        ctx.fillStyle = "#5a5853";
+        ctx.font = "21px 'IBM Plex Mono', monospace";
+        ctx.fillText(`${item.archiveId}  ·  ${item.displayDateEn}  ·  ${item.credit}`, pad, by + 44, 1240);
 
         ctx.textAlign = "right";
-        ctx.fillStyle = "#e5e7eb";
-        ctx.font = "600 30px 'Inter', sans-serif";
-        ctx.fillText("NASA · APOD", W - 44, imgH + 64);
-        ctx.fillStyle = "#9ca3af";
-        ctx.font = "22px 'IBM Plex Mono', monospace";
-        ctx.fillText(dateDot, W - 44, imgH + 106);
+        ctx.fillStyle = "#171716";
+        ctx.font = "600 26px 'Inter', sans-serif";
+        ctx.fillText("NASA · APOD", W - pad, by);
+        ctx.fillStyle = "#7a7770";
+        ctx.font = "21px 'IBM Plex Mono', monospace";
+        ctx.fillText(dateDot, W - pad, by + 44);
         ctx.textAlign = "left";
       }
-    }
 
-    downloadCanvas(canvas, `CosmosArchive_${item.date}_${state.style}_300DPI.png`);
-  });
+      downloadCanvas(canvas, `CosmosArchive_${item.date}_${state.style}_300DPI.png`);
+      showToast("300 DPI 星图已导出");
+    } catch (err) {
+      showToast(err.message || "导出失败，请重试");
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = origText;
+      }
+    }
+  }
 
   // Export 2: 300 DPI Museum Exhibition Placard (90mm x 120mm => 1063 x 1417 px)
-  document.getElementById("btnExportPlacard").addEventListener("click", () => {
+  async function exportPlacard(triggerBtn) {
     const item = state.items[state.selectedIndex];
     if (!item) return;
 
-    const canvas = document.getElementById("exportCanvas");
-    const W = 1063, H = 1417;
-    canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext("2d");
+    const origText = triggerBtn ? triggerBtn.textContent : "";
+    if (triggerBtn) {
+      triggerBtn.disabled = true;
+      triggerBtn.textContent = "生成展签…";
+    }
 
-    ctx.fillStyle = "#f8f6f1";
-    ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = "rgba(24,24,23,0.16)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(30, 30, W - 60, H - 60);
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
-    const m = 72;
-    let y = 104;
+      const canvas = document.getElementById("exportCanvas");
+      const W = 1063, H = 1417;
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext("2d");
 
-    ctx.fillStyle = "#4c4a45";
-    ctx.font = "21px 'IBM Plex Mono', monospace";
-    ctx.fillText("NASA  ·  ASTRONOMY PICTURE OF THE DAY", m, y);
-    ctx.textAlign = "right";
-    ctx.fillText(item.archiveId, W - m, y);
-    ctx.textAlign = "left";
+      ctx.fillStyle = "#f8f6f1";
+      ctx.fillRect(0, 0, W, H);
+      drawPaperGrain(ctx, W, H, false);
+      ctx.strokeStyle = "rgba(24,24,23,0.16)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(30, 30, W - 60, H - 60);
 
-    y += 28;
-    ctx.fillStyle = "#181817";
-    ctx.fillRect(m, y, W - m * 2, 3);
-    y += 66;
+      const m = 72;
+      let y = 104;
 
-    ctx.font = "italic 44px 'Cormorant Garamond', Georgia, serif";
-    ctx.fillText("The Universe On Your Birthday.", m, y);
-    y += 42;
-    ctx.fillStyle = "#6b6860";
-    ctx.font = "20px 'IBM Plex Mono', monospace";
-    ctx.fillText("DISCOVER THE COSMOS!", m, y);
-    y += 38;
+      ctx.fillStyle = "#4c4a45";
+      ctx.font = "20px 'IBM Plex Mono', monospace";
+      ctx.fillText("NASA  ·  ASTRONOMY PICTURE OF THE DAY", m, y);
+      ctx.textAlign = "right";
+      ctx.fillText(item.archiveId, W - m, y);
+      ctx.textAlign = "left";
 
-    ctx.fillStyle = "rgba(24,24,23,0.16)";
-    ctx.fillRect(m, y, W - m * 2, 2);
-    y += 74;
+      y += 28;
+      ctx.fillStyle = "#181817";
+      ctx.fillRect(m, y, W - m * 2, 3);
+      y += 62;
 
-    ctx.fillStyle = "#141413";
-    ctx.font = "600 56px 'Cormorant Garamond', Georgia, serif";
-    y = wrapCanvasText(ctx, item.title, m, y, W - m * 2, 62);
-    y += 18;
+      ctx.fillStyle = "#181817";
+      ctx.font = "500 38px 'Newsreader', 'Noto Serif SC', Georgia, serif";
+      y = wrapCanvasText(ctx, state.dedication, m, y, W - m * 2, 54, 2);
+      y += 6;
 
-    const meta = [
-      ["DATE", `${item.displayDateEn}  /  ${item.displayDateCn}`],
-      ["CREDIT", item.credit],
-      ["ARCHIVE", `${item.archiveId}  ·  Official NASA APOD`],
-      ["LUNAR PHASE", item.lunarPhase ? `${item.lunarPhase.nameEn} (${item.lunarPhase.illumination}%)` : "—"],
-    ];
-    meta.forEach(([k, v]) => {
-      ctx.fillStyle = "#78746c";
+      ctx.fillStyle = "#6b6860";
       ctx.font = "19px 'IBM Plex Mono', monospace";
-      ctx.fillText(k, m, y);
-      ctx.fillStyle = "#1f1e1c";
-      ctx.font = "23px 'Inter', sans-serif";
-      ctx.fillText(v, m + 195, y, W - m * 2 - 195);
-      y += 42;
-    });
+      const yStr = state.query.year ? `${state.query.year}.` : "";
+      const mdStr = `${String(state.query.month).padStart(2, "0")}.${String(state.query.day).padStart(2, "0")}`;
+      const subtag = state.to ? `FOR ${state.to} · ${yStr}${mdStr}` : `THE UNIVERSE ON ${yStr}${mdStr}`;
+      ctx.fillText(subtag, m, y, W - m * 2);
+      y += 34;
 
-    y += 16;
-    ctx.fillStyle = "rgba(24,24,23,0.16)";
-    ctx.fillRect(m, y, W - m * 2, 2);
-    y += 48;
+      ctx.fillStyle = "rgba(24,24,23,0.16)";
+      ctx.fillRect(m, y, W - m * 2, 2);
+      y += 68;
 
-    ctx.fillStyle = "#3d3b37";
-    ctx.font = "22px 'Inter', sans-serif";
-    const exp = (item.explanation || "").slice(0, 560) + ((item.explanation || "").length > 560 ? "…" : "");
-    wrapCanvasText(ctx, exp, m, y, W - m * 2, 34);
+      ctx.fillStyle = "#141413";
+      ctx.font = "600 50px 'Newsreader', 'Noto Serif SC', Georgia, serif";
+      y = wrapCanvasText(ctx, item.title, m, y, W - m * 2, 60, 2);
+      y += 18;
 
-    const fy = H - 82;
-    ctx.fillStyle = "rgba(24,24,23,0.16)";
-    ctx.fillRect(m, fy - 34, W - m * 2, 2);
-    ctx.fillStyle = "#4c4a45";
-    ctx.font = "italic 24px 'Cormorant Garamond', 'Noto Serif SC', serif";
-    ctx.fillText(state.dedication, m, fy, W - m * 2 - 160);
-    ctx.textAlign = "right";
-    ctx.font = "19px 'IBM Plex Mono', monospace";
-    ctx.fillStyle = "#6b6860";
-    ctx.fillText("EDITION 1 / 1", W - m, fy);
-    ctx.textAlign = "left";
+      const lunar = getActiveLunarPhase(item);
+      const meta = [
+        ["DATE", `${item.displayDateEn}  /  ${item.displayDateCn}`],
+        ["CREDIT", item.credit],
+        ["ARCHIVE", `${item.archiveId}  ·  Official NASA APOD`],
+        ["LUNAR", lunar ? `${lunar.nameCn} · ${lunar.nameEn} (${lunar.illumination}%)` : "—"],
+      ];
+      meta.forEach(([k, v]) => {
+        ctx.fillStyle = "#78746c";
+        ctx.font = "18px 'IBM Plex Mono', monospace";
+        ctx.fillText(k, m, y);
+        ctx.fillStyle = "#1f1e1c";
+        ctx.font = "22px 'Inter', 'Noto Sans SC', sans-serif";
+        ctx.fillText(v, m + 160, y, W - m * 2 - 160);
+        y += 42;
+      });
 
-    downloadCanvas(canvas, `CosmosArchive_${item.date}_Placard_300DPI.png`);
-  });
+      y += 14;
+      ctx.fillStyle = "rgba(24,24,23,0.16)";
+      ctx.fillRect(m, y, W - m * 2, 2);
+      y += 46;
 
-  // Initial Load: July 13, 2005
-  loadDateArchive(2005, 7, 13);
+      ctx.fillStyle = "#3d3b37";
+      ctx.font = "22px 'Inter', 'Noto Sans SC', sans-serif";
+      const maxExpLines = Math.max(4, Math.floor((H - 140 - y) / 34));
+      wrapCanvasText(ctx, item.explanation || "", m, y, W - m * 2, 34, maxExpLines);
+
+      const fy = H - 78;
+      ctx.fillStyle = "rgba(24,24,23,0.16)";
+      ctx.fillRect(m, fy - 34, W - m * 2, 2);
+      ctx.fillStyle = "#4c4a45";
+      ctx.font = "20px 'IBM Plex Mono', 'Noto Sans SC', monospace";
+      ctx.fillText(state.from ? `CURATED BY ${state.from}` : "PRIVATE EXHIBITION", m, fy, W - m * 2 - 180);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#6b6860";
+      ctx.fillText("EDITION 1 / 1", W - m, fy);
+      ctx.textAlign = "left";
+
+      downloadCanvas(canvas, `CosmosArchive_${item.date}_Placard_300DPI.png`);
+      showToast("300 DPI 美术馆展签已导出");
+    } catch (err) {
+      showToast(err.message || "展签导出失败");
+    } finally {
+      if (triggerBtn) {
+        triggerBtn.disabled = false;
+        triggerBtn.textContent = origText;
+      }
+    }
+  }
+
+  document.getElementById("btnExportPhoto").addEventListener("click", (e) => exportStyledPhoto(e.currentTarget));
+  document.getElementById("btnExportPlacard").addEventListener("click", (e) => exportPlacard(e.currentTarget));
+  document.getElementById("btnGiftExportPhoto").addEventListener("click", (e) => exportStyledPhoto(e.currentTarget));
+  document.getElementById("btnGiftExportPlacard").addEventListener("click", (e) => exportPlacard(e.currentTarget));
+
+  // =========================================================================
+  // Bootstrap from URL Parameters (Supports Direct Shared Gift Links!)
+  // =========================================================================
+  function initFromUrl() {
+    const qs = new URLSearchParams(window.location.search);
+    const yParam = qs.get("y");
+    const year = yParam !== null && yParam.trim() !== "" ? parseInt(yParam, 10) : (qs.has("m") ? null : 2005);
+    const month = Math.min(12, Math.max(1, parseInt(qs.get("m") || "7", 10) || 7));
+    const day = Math.min(31, Math.max(1, parseInt(qs.get("d") || "13", 10) || 13));
+    const photo = qs.get("p") || null;
+    const style = qs.get("s") || "bauhaus";
+    const wall = qs.get("w") || "daylight";
+    const to = (qs.get("to") || "").trim();
+    const from = (qs.get("from") || "").trim();
+    const msg = (qs.get("msg") || "").trim() || DEFAULT_MSG;
+    const isGift = qs.get("mode") === "gift";
+
+    state.query = { year, month, day };
+    state.to = to;
+    state.from = from;
+    state.dedication = msg;
+
+    inputYear.value = year ? String(year) : "";
+    inputMonth.value = String(month);
+    inputDay.value = String(day);
+    recipientInput.value = to;
+    senderInput.value = from;
+    dedicationInput.value = msg;
+
+    setStyle(style);
+    setWall(wall);
+    syncPersonalCopy();
+
+    if (isGift) {
+      enterGiftMode(true);
+    }
+
+    loadDateArchive(year, month, day, photo, isGift && Boolean(photo));
+  }
+
+  initFromUrl();
 })();

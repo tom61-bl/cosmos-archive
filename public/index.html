@@ -7,10 +7,41 @@
   <meta name="description" content="输入任意日期，实时检索 NASA 官方天文每日一图（APOD）真实档案，定制美术馆级实体装裱与展签打印稿。" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <!-- Gift Unseal Veil (Only shown when opened with ?mode=gift) -->
+  <div class="gift-veil" id="giftVeil" aria-hidden="true">
+    <div class="gift-veil-card">
+      <div class="gift-veil-kicker">NASA · APOD 私人宇宙特展</div>
+      <h2 class="gift-veil-title" id="giftVeilTitle">送给你的那一天星空</h2>
+      <p class="gift-veil-meta" id="giftVeilMeta">正在校准那一晚的星光…</p>
+      <p class="gift-veil-from" id="giftVeilFrom"></p>
+      <button type="button" id="btnUnsealGift" class="btn-primary gift-veil-btn">开启这束星光</button>
+    </div>
+  </div>
+
+  <!-- Gift Mode Minimal Header (Only shown in ?mode=gift) -->
+  <header class="gift-topbar" id="giftTopbar">
+    <div class="gift-topbar-inner">
+      <div class="gift-topbar-left">
+        <span class="gift-badge">EDITION 1 / 1</span>
+        <span class="gift-topbar-title" id="giftBarTitle">生日宇宙特展</span>
+      </div>
+      <div class="gift-topbar-actions">
+        <div class="wall-switch" role="group" aria-label="画廊墙面光线">
+          <button type="button" class="wall-btn active" data-wall="daylight">日光</button>
+          <button type="button" class="wall-btn" data-wall="gallery">暗场</button>
+          <button type="button" class="wall-btn" data-wall="study">书房</button>
+        </div>
+        <button type="button" id="btnGiftExportPhoto" class="btn-ghost">存星图</button>
+        <button type="button" id="btnGiftExportPlacard" class="btn-ghost">存展签</button>
+        <button type="button" id="btnExitGiftMode" class="btn-ghost">我也要制作</button>
+      </div>
+    </div>
+  </header>
+
   <!-- Top Editorial Navigation & Live NASA Date Curator -->
   <header class="topbar">
     <div class="topbar-inner">
@@ -20,9 +51,9 @@
       </div>
 
       <form id="dateForm" class="date-form" autocomplete="off">
-        <div class="date-field" title="留空可检索该月日在 NASA 历史上的全部精选年份">
+        <div class="date-field" title="支持 1900 年至今（1995 年前将精确计算出生当晚月相，并匹配历年同日 NASA 星图）">
           <label for="inputYear">Year</label>
-          <input id="inputYear" type="number" min="1995" max="2026" value="2005" placeholder="可选" />
+          <input id="inputYear" type="number" min="1900" max="2026" value="2005" placeholder="可选" />
         </div>
         <div class="date-field">
           <label for="inputMonth">Month</label>
@@ -209,8 +240,8 @@
     <aside class="rail-column">
 
       <!-- 5 Frame Styles -->
-      <div>
-        <div class="rail-section-label">01 / 装裱材质与风格</div>
+      <div class="curator-only">
+        <div class="rail-section-label">装裱材质与风格</div>
         <div class="style-list" id="styleList">
           <button type="button" class="style-row active" data-style="bauhaus">
             <div class="style-row-main">
@@ -250,28 +281,38 @@
         </div>
       </div>
 
-      <!-- Dedication & Export -->
-      <div class="customizer-box">
-        <div class="rail-section-label">02 / 定制落款与 300 DPI 打印导出</div>
+      <!-- Dedication, Online Share & Export -->
+      <div class="customizer-box curator-only">
+        <div class="rail-section-label">私人落款与线上赠礼</div>
+        <div class="recipient-grid">
+          <input id="recipientInput" class="dedication-input compact-input" type="text"
+            value="" placeholder="致（如：林溪）" maxlength="24" />
+          <input id="senderInput" class="dedication-input compact-input" type="text"
+            value="" placeholder="落款（如：老友）" maxlength="24" />
+        </div>
         <input id="dedicationInput" class="dedication-input" type="text"
-          value="The Universe On Your Birthday." placeholder="输入你的专属赠言或致赠对象…" />
+          value="愿你永远有仰望星空的自由。" placeholder="写一句只给 TA 的生日赠言…" maxlength="80" />
         <div class="export-grid">
-          <button type="button" id="btnExportPhoto" class="btn-primary">导出 300 DPI 星图</button>
+          <button type="button" id="btnCopyGiftLink" class="btn-primary">复制专属礼物链接</button>
+          <button type="button" id="btnPreviewGift" class="btn-ghost">预览拆封视角</button>
+        </div>
+        <div class="export-grid">
+          <button type="button" id="btnExportPhoto" class="btn-ghost">导出 300 DPI 星图</button>
           <button type="button" id="btnExportPlacard" class="btn-ghost">导出 300 DPI 展签</button>
         </div>
       </div>
 
       <!-- Museum Exhibition Placard (实体展签预览) -->
       <div>
-        <div class="rail-section-label">03 / 美术馆展签实样（9 × 12 cm · 300g 棉纸）</div>
+        <div class="rail-section-label curator-only">美术馆展签实样（9 × 12 cm · 300g 棉纸）</div>
         <article class="placard paper-grain" id="placardPreview">
           <div class="placard-kicker">
             <span>NASA · Astronomy Picture of the Day</span>
             <span class="live-archive-id">AP050713</span>
           </div>
           <div class="placard-hero">
-            <div class="placard-tagline">The Universe On Your Birthday.</div>
-            <div class="placard-subtag">Discover The Cosmos!</div>
+            <div class="placard-tagline live-dedication">愿你永远有仰望星空的自由。</div>
+            <div class="placard-subtag" id="placardSubtag">THE UNIVERSE ON YOUR BIRTHDAY</div>
           </div>
           <div class="placard-artwork">
             <h2 class="placard-title live-title">—</h2>
@@ -290,8 +331,8 @@
             <p class="placard-explanation" id="placardExplanation">—</p>
           </div>
           <div class="placard-footer">
-            <span class="live-dedication">The Universe On Your Birthday.</span>
-            <span>ED. 1 / 1</span>
+            <span id="placardFooterLeft">Private Exhibition</span>
+            <span id="placardFooterRight">ED. 1 / 1</span>
           </div>
         </article>
       </div>
@@ -299,6 +340,7 @@
     </aside>
   </main>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <canvas id="exportCanvas" style="display: none;"></canvas>
   <script src="/app.js"></script>
 </body>

@@ -201,8 +201,12 @@ def fetch_single_apod(year: int, month: int, day: int):
     return result
 
 
-def fetch_date_collection(month: int, day: int, exact_year: int | None = None, limit: int = 8):
-    """Fetch exact birth year APOD (if provided) + multiple real NASA APODs from the same month/day across years."""
+def fetch_date_collection(month: int, day: int, exact_year: int | None = None, limit: int = 8, soft_budget: float = 6.0):
+    """Fetch exact birth year APOD (if provided) + multiple real NASA APODs from the same month/day across years.
+    Uses single-wave concurrency + adaptive early return: never returns 0 if requests are still in flight,
+    but stops waiting on slow stragglers once enough valid photos have arrived.
+    """
+    import time
     current_year = datetime.date.today().year
     candidate_years = []
 
@@ -218,13 +222,16 @@ def fetch_date_collection(month: int, day: int, exact_year: int | None = None, l
         if 1995 <= y <= current_year and y not in candidate_years:
             candidate_years.append(y)
 
-    # Take first 12 candidates to fetch in parallel so we comfortably get 6-8 real photo days even if 1-2 are videos
+    # Launch all 12 candidates in one wave instead of 8+4 sequential waves
     batch = candidate_years[:12]
     results = []
+    by_year = {}
+    need_exact = (exact_year is not None and 1995 <= exact_year <= current_year)
+    started = time.perf_counter()
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+    ex = concurrent.futures.ThreadPoolExecutor(max_workers=len(batch))
+    try:
         fut_map = {ex.submit(fetch_single_apod, y, month, day): y for y in batch}
-        by_year = {}
         for fut in concurrent.futures.as_completed(fut_map):
             y = fut_map[fut]
             try:
@@ -235,6 +242,14 @@ def fetch_date_collection(month: int, day: int, exact_year: int | None = None, l
             except Exception:
                 pass
 
+            exact_resolved = (not need_exact) or (exact_year in by_year) or fut_map_done(fut_map, exact_year)
+            elapsed = time.perf_counter() - started
+            # Stop immediately once we hit limit, or after soft_budget once we have >= 4 valid photos
+            if exact_resolved and (len(by_year) >= limit or (len(by_year) >= 4 and elapsed >= soft_budget)):
+                break
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+
     # Preserve order: exact birth year first, then newest-to-oldest
     for y in batch:
         if y in by_year:
@@ -243,6 +258,13 @@ def fetch_date_collection(month: int, day: int, exact_year: int | None = None, l
                 break
 
     return results
+
+
+def fut_map_done(fut_map, target_year):
+    for fut, y in fut_map.items():
+        if y == target_year:
+            return fut.done()
+    return True
 
 
 class CosmosHandler(SimpleHTTPRequestHandler):
@@ -273,8 +295,29 @@ class CosmosHandler(SimpleHTTPRequestHandler):
                 exact_year = int(year_str) if year_str else None
                 if not (1 <= month <= 12 and 1 <= day <= 31):
                     raise ValueError("Invalid date")
+                if exact_year is not None and not (1900 <= exact_year <= datetime.date.today().year):
+                    raise ValueError("Invalid year")
+                # Validate calendar day when exact year is provided (e.g., reject Feb 30)
+                if exact_year is not None:
+                    datetime.date(exact_year, month, day)
             except ValueError:
-                return self.send_json({"error": "请输入有效的月份与日期"}, status=400)
+                return self.send_json({"error": "请输入有效的年份、月份与日期"}, status=400)
+
+            # Fast path for shared gift links: fetch only the chosen photo date (1 request instead of 12)
+            photo_date = qs.get("photo", [""])[0].strip()
+            single_mode = qs.get("single", [""])[0] == "1"
+            if single_mode and re.match(r"^\d{4}-\d{2}-\d{2}$", photo_date):
+                py, pm, pd = map(int, photo_date.split("-"))
+                item = fetch_single_apod(py, pm, pd)
+                if item:
+                    item["isExactBirthday"] = (exact_year is not None and py == exact_year)
+                    birth_lunar = compute_lunar_phase(exact_year, month, day) if exact_year else None
+                    return self.send_json({
+                        "query": {"year": exact_year, "month": month, "day": day},
+                        "birthLunarPhase": birth_lunar,
+                        "count": 1,
+                        "items": [item],
+                    })
 
             items = fetch_date_collection(month, day, exact_year=exact_year, limit=8)
             birth_lunar = compute_lunar_phase(exact_year, month, day) if exact_year else None

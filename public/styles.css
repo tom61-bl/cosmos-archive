@@ -5,8 +5,8 @@
    ========================================================================== */
 
 :root {
-  --font-serif: 'Cormorant Garamond', 'Noto Serif SC', 'Songti SC', Georgia, serif;
-  --font-sans: 'Inter', 'PingFang SC', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Newsreader', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  --font-sans: 'Inter', 'Noto Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Default: Daylight Architectural Gallery */
@@ -1144,9 +1144,10 @@ html, body {
 
 .placard-tagline {
   font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 19px;
-  line-height: 1.25;
+  font-style: normal;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.55;
   color: #181817;
 }
 
@@ -1209,7 +1210,8 @@ html, body {
 .placard-lunar-text {
   font-size: 11.5px;
   color: #363430;
-  line-height: 1.45;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
 }
 
 .placard-explanation {
@@ -1277,4 +1279,203 @@ html, body {
 .nasa-source-link:hover {
   color: var(--ink-primary);
   border-bottom-color: var(--ink-primary);
+}
+
+/* ==========================================================================
+   Recipient Inputs, Toast & Tabular Numerals
+   ========================================================================== */
+.live-date-dot,
+.live-archive-id,
+.thumb-year,
+.sheet-count,
+#stageArchiveCode {
+  font-variant-numeric: tabular-nums;
+}
+
+.recipient-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.compact-input {
+  height: 35px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%) translateY(14px);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--accent-bg);
+  color: var(--accent-fg);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 200;
+  transition: opacity 0.24s ease, transform 0.24s ease;
+}
+
+.toast.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ==========================================================================
+   Online Gift Mode (?mode=gift): Unseal Veil + Pure Gallery Presentation
+   ========================================================================== */
+.gift-veil,
+.gift-topbar {
+  display: none;
+}
+
+html[data-mode="gift"] .topbar,
+html[data-mode="gift"] .contact-sheet,
+html[data-mode="gift"] .curator-only {
+  display: none !important;
+}
+
+html[data-mode="gift"] .gift-topbar {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--bg-page) 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--rule-hairline);
+}
+
+.gift-topbar-inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 13px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.gift-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gift-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  padding: 3px 8px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  color: var(--ink-secondary);
+}
+
+.gift-topbar-title {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--ink-primary);
+}
+
+.gift-topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-mode="gift"] .workspace {
+  max-width: 1320px;
+  padding-top: 32px;
+  align-items: center;
+}
+
+html[data-mode="gift"][data-sealed="true"] .gift-veil {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 38%, #22201d 0%, #111110 72%);
+  color: #f3f0e8;
+  transition: opacity 0.65s ease;
+}
+
+html[data-mode="gift"][data-sealed="true"] .gift-veil.unsealing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gift-veil-card {
+  max-width: 460px;
+  width: 100%;
+  text-align: center;
+  padding: 48px 34px 42px;
+  border: 1px solid rgba(243, 240, 232, 0.14);
+  background: rgba(24, 23, 21, 0.72);
+  backdrop-filter: blur(10px);
+  border-radius: 4px;
+}
+
+.gift-veil-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: rgba(243, 240, 232, 0.56);
+  margin-bottom: 18px;
+}
+
+.gift-veil-title {
+  font-family: var(--font-serif);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  color: #f6f3ec;
+}
+
+.gift-veil-meta {
+  margin-top: 14px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: rgba(243, 240, 232, 0.74);
+  font-variant-numeric: tabular-nums;
+}
+
+.gift-veil-from {
+  margin-top: 10px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: rgba(243, 240, 232, 0.58);
+  min-height: 20px;
+}
+
+.gift-veil-btn {
+  margin-top: 28px;
+  height: 40px;
+  padding: 0 28px;
+  background: #f3f0e8;
+  color: #141413;
+  border-color: #f3f0e8;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift-veil,
+  .toast,
+  .live-apod-img {
+    transition: none !important;
+    animation: none !important;
+  }
 }
