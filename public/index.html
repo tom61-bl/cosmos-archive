@@ -4,7 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COSMOS ARCHIVE — 生日宇宙策展馆</title>
-  <meta name="description" content="输入任意日期，实时检索 NASA 官方天文每日一图（APOD）真实档案，定制美术馆级实体装裱与展签打印稿。" />
+  <meta name="description" content="输入任意日期，检索那一晚 NASA 官方天文档案定格的真实星光，定制私人暗房显影礼盒、手机锁屏壁纸与 600 DPI 美术馆展签。" />
+  <meta name="theme-color" content="#0a0d16" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="生日宇宙私人特展 · 那一晚的星光" />
+  <meta property="og:description" content="一张尚未显影的 NASA 官方宇宙底片，记录你来到世界那一天的真实星光。" />
   <link rel="preconnect" href="https://assets.science.nasa.gov" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -44,6 +48,7 @@
           <button type="button" class="wall-btn" data-wall="gallery">暗场</button>
         </div>
         <button type="button" id="btnGiftDevelop" class="btn-ghost">重播显影</button>
+        <button type="button" id="btnGiftExportWallpaper" class="btn-primary">存手机壁纸</button>
         <button type="button" id="btnGiftExportPhoto" class="btn-ghost">存星图</button>
         <button type="button" id="btnGiftExportPlacard" class="btn-ghost">存展签</button>
       </div>
@@ -337,9 +342,10 @@
           <button type="button" id="btnCopyGiftLink" class="btn-primary">复制专属礼物链接</button>
           <button type="button" id="btnPreviewGift" class="btn-ghost">预览拆封视角</button>
         </div>
-        <div class="export-grid">
-          <button type="button" id="btnExportPhoto" class="btn-ghost">导出 300 DPI 星图</button>
-          <button type="button" id="btnExportPlacard" class="btn-ghost">导出 300 DPI 展签</button>
+        <div class="export-grid export-grid-3">
+          <button type="button" id="btnExportWallpaper" class="btn-ghost">存手机壁纸</button>
+          <button type="button" id="btnExportPhoto" class="btn-ghost">600 DPI 星图</button>
+          <button type="button" id="btnExportPlacard" class="btn-ghost">600 DPI 展签</button>
         </div>
       </div>
 
@@ -400,6 +406,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <canvas id="exportCanvas" style="display: none;"></canvas>
-  <script src="./app.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>

@@ -1478,6 +1478,11 @@ html, body {
   gap: 10px;
 }
 
+.export-grid-3 {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
 .nasa-source-link {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -1548,8 +1553,67 @@ html, body {
 
 html[data-mode="gift"] .topbar,
 html[data-mode="gift"] .contact-sheet,
-html[data-mode="gift"] .curator-only {
+html[data-mode="gift"] .curator-only,
+html[data-mode="gift"] #stageArchiveCode,
+html[data-mode="gift"] .stage-actions {
   display: none !important;
+}
+
+html[data-mode="gift"] .stage-top-meta {
+  justify-content: center;
+}
+
+/* Subtle Developer Liquid Meniscus Wave Across Frame During Film Bath */
+.frame-shell.is-liquid-sweeping::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 236, 224, 0.14) 46%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(196, 220, 255, 0.08) 54%,
+    transparent 100%
+  );
+  background-size: 100% 240%;
+  animation: liquidMeniscusSweep 3.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes liquidMeniscusSweep {
+  0% {
+    background-position: 0% 120%;
+    opacity: 0.95;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    background-position: 0% -40%;
+    opacity: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .gallery-wall {
+    min-height: 460px;
+    padding: 52px 16px 36px;
+  }
+  html[data-mode="gift"] .gallery-wall {
+    min-height: 500px;
+  }
+  .placard {
+    padding: 26px 22px 22px;
+  }
+  .export-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .gift-topbar-inner {
+    padding: 12px 16px;
+    gap: 10px;
+  }
 }
 
 html[data-mode="gift"] .gift-topbar {
