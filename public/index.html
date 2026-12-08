@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-wall="daylight">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COSMOS ARCHIVE — 生日宇宙策展馆</title>
+  <meta name="description" content="输入任意日期，实时检索 NASA 官方天文每日一图（APOD）真实档案，定制美术馆级实体装裱与展签打印稿。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Top Editorial Navigation & Live NASA Date Curator -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-kicker">NASA · APOD Archival Framing Studio</span>
+        <h1 class="brand-title">Cosmos Archive · 生日宇宙策展馆</h1>
+      </div>
+
+      <form id="dateForm" class="date-form" autocomplete="off">
+        <div class="date-field" title="留空可检索该月日在 NASA 历史上的全部精选年份">
+          <label for="inputYear">Year</label>
+          <input id="inputYear" type="number" min="1995" max="2026" value="2005" placeholder="可选" />
+        </div>
+        <div class="date-field">
+          <label for="inputMonth">Month</label>
+          <select id="inputMonth"></select>
+        </div>
+        <div class="date-field">
+          <label for="inputDay">Day</label>
+          <select id="inputDay"></select>
+        </div>
+        <button type="submit" id="btnFetch" class="btn-primary">检索真实 NASA 档案</button>
+      </form>
+
+      <div class="wall-switch" role="group" aria-label="画廊墙面光线">
+        <button type="button" class="wall-btn active" data-wall="daylight">日光画廊</button>
+        <button type="button" class="wall-btn" data-wall="gallery">暗场聚光</button>
+        <button type="button" class="wall-btn" data-wall="study">深夜书房</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Architectural Workspace -->
+  <main class="workspace">
+
+    <!-- Left 65%: Physical Gallery Stage + Multi-Photo Contact Sheet -->
+    <section class="stage-column">
+      <div class="gallery-wall" id="galleryWall">
+        <div class="stage-top-meta">
+          <span id="stageArchiveCode">NASA ARCHIVE · AP050713</span>
+          <div class="stage-actions">
+            <button type="button" id="btnDevelop" class="micro-btn">重播显影</button>
+            <a id="nasaSourceLink" href="https://apod.nasa.gov/apod/ap050713.html" target="_blank" rel="noopener" class="nasa-source-link">NASA 官方原页 ↗</a>
+          </div>
+        </div>
+
+        <!-- Loading Veil -->
+        <div class="stage-loading" id="stageLoading">
+          <div class="spinner-ring"></div>
+          <div class="loading-label" id="loadingLabel">正在从 NASA 官方档案库检索当日真实星图…</div>
+        </div>
+
+        <!-- True Physical 3D Rig -->
+        <div class="rig-scene" id="rigScene">
+          <div class="rig-object" id="rigObject">
+            <!-- Decoupled wall cast shadow -->
+            <div class="wall-cast-shadow" id="wallShadow"></div>
+
+            <!-- STYLE 1: Bauhaus Suspension (职场极简 · 金属杆悬浮亚克力) -->
+            <div class="frame-shell frame-bauhaus active" id="frame-bauhaus">
+              <div class="bh-rod-h top"></div>
+              <div class="bh-rod-h bottom"></div>
+              <div class="bh-rod-v left"></div>
+              <div class="bh-rod-v right"></div>
+              <div class="bh-joint tl"></div>
+              <div class="bh-joint tr"></div>
+              <div class="bh-joint bl"></div>
+              <div class="bh-joint br"></div>
+              <div class="bh-clamp c1"></div>
+              <div class="bh-clamp c2"></div>
+
+              <div class="bh-acrylic">
+                <div class="museum-glass-sheen"></div>
+                <div class="bh-print-card">
+                  <div class="bh-pin p1"></div>
+                  <div class="bh-pin p2"></div>
+                  <div class="bh-pin p3"></div>
+                  <div class="bh-pin p4"></div>
+                  <img class="art-img-landscape live-apod-img" alt="NASA APOD" />
+                  <div class="bh-bar">
+                    <div style="min-width: 0;">
+                      <div class="bh-bar-title live-title">—</div>
+                      <div class="bh-bar-sub live-sub">—</div>
+                    </div>
+                    <div class="bh-bar-right">
+                      <div style="font-size: 11px; font-weight: 600; letter-spacing: 0.08em;">NASA · APOD</div>
+                      <div class="live-date-dot" style="font-family: var(--font-mono); font-size: 9.5px; color: #9ca3af;">—</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STYLE 2: MoMA Walnut & 45° Beveled Rag Mat (沉稳典藏) -->
+            <div class="frame-shell frame-walnut" id="frame-walnut">
+              <div class="museum-glass-sheen"></div>
+              <div class="walnut-rabbet">
+                <div class="walnut-mat paper-grain">
+                  <div class="walnut-bevel-window">
+                    <div class="walnut-photo-well">
+                      <img class="art-img-landscape live-apod-img" alt="NASA APOD" />
+                    </div>
+                  </div>
+                  <div class="walnut-brass">
+                    <div class="walnut-brass-kicker">NASA · APOD ARCHIVE · <span class="live-archive-id">AP050713</span></div>
+                    <div class="walnut-brass-title live-title">—</div>
+                    <div class="walnut-brass-note live-dedication">The Universe On Your Birthday.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STYLE 3: SX-70 Pearl Cotton Polaroid (青春温柔 · 珍珠棉纸拍立得) -->
+            <div class="frame-shell frame-polaroid paper-grain" id="frame-polaroid">
+              <div class="museum-glass-sheen"></div>
+              <div class="pol-pocket">
+                <img class="art-img-polaroid live-apod-img" alt="NASA APOD" />
+              </div>
+              <div class="pol-caption">
+                <div class="pol-top-row">
+                  <div class="pol-title live-title">—</div>
+                  <div class="pol-date-stamp live-date-dot">—</div>
+                </div>
+                <div class="pol-dedication live-dedication">The Universe On Your Birthday.</div>
+                <div class="pol-footer">
+                  <span>NASA · <span class="live-archive-id">—</span></span>
+                  <span>Pearl Cotton Edition</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- STYLE 4: Palomar Observatory Archival Glass Plate (宇宙硬核) -->
+            <div class="frame-shell frame-observatory dark-grain" id="frame-observatory">
+              <div class="museum-glass-sheen"></div>
+              <div class="obs-header">
+                <span>NASA / GSFC · ARCHIVAL PLATE <span class="live-archive-id">—</span></span>
+                <span class="live-date-dot">—</span>
+              </div>
+              <div class="obs-plate-window">
+                <div class="obs-tick tl"></div>
+                <div class="obs-tick tr"></div>
+                <div class="obs-tick bl"></div>
+                <div class="obs-tick br"></div>
+                <img class="art-img-landscape live-apod-img" alt="NASA APOD" />
+              </div>
+              <div class="obs-telemetry">
+                <div>
+                  <div class="obs-label">Subject</div>
+                  <div class="obs-val live-title">—</div>
+                </div>
+                <div>
+                  <div class="obs-label">Lunar Phase</div>
+                  <div class="obs-val live-lunar-short">—</div>
+                </div>
+                <div style="text-align: right;">
+                  <div class="obs-label">Credit</div>
+                  <div class="obs-val live-credit">—</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- STYLE 5: Silver Gelatin Carbon Polaroid (文艺暗房 · 黑卡棉纸) -->
+            <div class="frame-shell frame-carbon dark-grain" id="frame-carbon">
+              <div class="museum-glass-sheen"></div>
+              <div class="carbon-pocket">
+                <img class="art-img-polaroid live-apod-img" alt="NASA APOD" />
+              </div>
+              <div class="pol-caption">
+                <div class="pol-top-row">
+                  <div class="carbon-title live-title">—</div>
+                  <div class="pol-date-stamp live-date-dot">—</div>
+                </div>
+                <div class="carbon-dedication live-dedication">The Universe On Your Birthday.</div>
+                <div class="carbon-footer">
+                  <span>Silver Gelatin · <span class="live-archive-id">—</span></span>
+                  <span>Edition 1 / 1</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-Photo Archival Contact Sheet -->
+      <div class="contact-sheet">
+        <div class="sheet-header">
+          <span class="sheet-title" id="sheetTitle">同日历年真实 NASA 档案底片（点击自由挑选）</span>
+          <span class="sheet-count" id="sheetCount">检索中…</span>
+        </div>
+        <div class="sheet-strip" id="sheetStrip"></div>
+      </div>
+    </section>
+
+    <!-- Right 35%: Curatorial Controls + Museum Exhibition Placard -->
+    <aside class="rail-column">
+
+      <!-- 5 Frame Styles -->
+      <div>
+        <div class="rail-section-label">01 / 装裱材质与风格</div>
+        <div class="style-list" id="styleList">
+          <button type="button" class="style-row active" data-style="bauhaus">
+            <div class="style-row-main">
+              <span class="style-row-name">Bauhaus 金属杆悬浮亚克力</span>
+              <span class="style-row-desc">拉丝不锈钢圆杆 · 光学透明亚克力夹板</span>
+            </div>
+            <span class="style-row-tag">职场极简</span>
+          </button>
+          <button type="button" class="style-row" data-style="walnut">
+            <div class="style-row-main">
+              <span class="style-row-name">MoMA 烟熏胡桃木与厚棉卡纸</span>
+              <span class="style-row-desc">45° 斜切卡纸内框 · 哑光拉丝黄铜铭牌</span>
+            </div>
+            <span class="style-row-tag">沉稳典藏</span>
+          </button>
+          <button type="button" class="style-row" data-style="polaroid">
+            <div class="style-row-main">
+              <span class="style-row-name">SX-70 珍珠棉纸拍立得</span>
+              <span class="style-row-desc">内凹相纸窗口 · 温润棉纸纹理与衬线手写体</span>
+            </div>
+            <span class="style-row-tag">温柔少女</span>
+          </button>
+          <button type="button" class="style-row" data-style="observatory">
+            <div class="style-row-main">
+              <span class="style-row-name">Palomar 天文台玻璃底片档案</span>
+              <span class="style-row-desc">阳极氧化黑铝框 · 精密十字准星与观测遥测</span>
+            </div>
+            <span class="style-row-tag">宇宙硬核</span>
+          </button>
+          <button type="button" class="style-row" data-style="carbon">
+            <div class="style-row-main">
+              <span class="style-row-name">Silver Gelatin 黑卡棉纸银盐相纸</span>
+              <span class="style-row-desc">深碳黑艺术卡纸 · 哑银印刷落款</span>
+            </div>
+            <span class="style-row-tag">文艺暗房</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dedication & Export -->
+      <div class="customizer-box">
+        <div class="rail-section-label">02 / 定制落款与 300 DPI 打印导出</div>
+        <input id="dedicationInput" class="dedication-input" type="text"
+          value="The Universe On Your Birthday." placeholder="输入你的专属赠言或致赠对象…" />
+        <div class="export-grid">
+          <button type="button" id="btnExportPhoto" class="btn-primary">导出 300 DPI 星图</button>
+          <button type="button" id="btnExportPlacard" class="btn-ghost">导出 300 DPI 展签</button>
+        </div>
+      </div>
+
+      <!-- Museum Exhibition Placard (实体展签预览) -->
+      <div>
+        <div class="rail-section-label">03 / 美术馆展签实样（9 × 12 cm · 300g 棉纸）</div>
+        <article class="placard paper-grain" id="placardPreview">
+          <div class="placard-kicker">
+            <span>NASA · Astronomy Picture of the Day</span>
+            <span class="live-archive-id">AP050713</span>
+          </div>
+          <div class="placard-hero">
+            <div class="placard-tagline">The Universe On Your Birthday.</div>
+            <div class="placard-subtag">Discover The Cosmos!</div>
+          </div>
+          <div class="placard-artwork">
+            <h2 class="placard-title live-title">—</h2>
+            <dl class="placard-meta-grid">
+              <dt>Date</dt>
+              <dd id="placardDate">—</dd>
+              <dt>Credit</dt>
+              <dd class="live-credit">—</dd>
+              <dt>Archive</dt>
+              <dd id="placardArchive">—</dd>
+            </dl>
+            <div class="placard-lunar">
+              <svg id="lunarSvg" width="32" height="32" viewBox="0 0 36 36" style="flex-shrink: 0;"></svg>
+              <div class="placard-lunar-text" id="placardLunarText">—</div>
+            </div>
+            <p class="placard-explanation" id="placardExplanation">—</p>
+          </div>
+          <div class="placard-footer">
+            <span class="live-dedication">The Universe On Your Birthday.</span>
+            <span>ED. 1 / 1</span>
+          </div>
+        </article>
+      </div>
+
+    </aside>
+  </main>
+
+  <canvas id="exportCanvas" style="display: none;"></canvas>
+  <script src="/app.js"></script>
+</body>
+</html>
