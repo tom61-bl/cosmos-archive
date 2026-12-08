@@ -95,9 +95,53 @@
     return list.filter(Boolean);
   }
 
-  function bindImageWithFallback(imgEl, candidates, altText, highPriority = false) {
+  // Instant cached-thumb -> seamless HD upgrade + hover prefetch for zero-lag switching!
+  const prefetchedUrls = new Set();
+  function prefetchStageImage(item) {
+    if (!item) return;
+    const candidates = getImageCandidates(item, 960);
+    const primary = candidates[0];
+    if (!primary || prefetchedUrls.has(primary)) return;
+    prefetchedUrls.add(primary);
+    const pre = new Image();
+    pre.decoding = "async";
+    pre.src = primary;
+  }
+
+  let activeLoadSeq = 0;
+  function bindStageImageFast(imgEl, item) {
+    if (!imgEl || !item) return;
+    const seq = ++activeLoadSeq;
+    const hdCandidates = getImageCandidates(item, 960);
+    const thumbCandidates = getImageCandidates(item, 240);
+    imgEl.alt = item.title || "NASA APOD";
+    imgEl.setAttribute("fetchpriority", "high");
+
+    // 1. Immediately paint the already-cached 240w thumb if HD isn't prefetched yet (0ms visual switch!)
+    if (thumbCandidates[0] && !prefetchedUrls.has(hdCandidates[0])) {
+      imgEl.src = thumbCandidates[0];
+    }
+
+    // 2. Load crisp 960w Retina image in background and swap cleanly when ready
+    let idx = 0;
+    function tryNext() {
+      if (seq !== activeLoadSeq || idx >= hdCandidates.length) return;
+      const url = hdCandidates[idx++];
+      const loader = new Image();
+      loader.decoding = "async";
+      loader.onload = () => {
+        if (seq !== activeLoadSeq) return;
+        prefetchedUrls.add(url);
+        imgEl.src = url;
+      };
+      loader.onerror = tryNext;
+      loader.src = url;
+    }
+    tryNext();
+  }
+
+  function bindImageWithFallback(imgEl, candidates, altText) {
     imgEl.alt = altText || "NASA APOD";
-    if (highPriority) imgEl.setAttribute("fetchpriority", "high");
     if (!candidates || candidates.length === 0) return;
     let idx = 0;
     imgEl.onerror = () => {
@@ -258,7 +302,7 @@
   }
 
   function setStyle(style) {
-    if (!["bauhaus", "blush", "polaroid", "white", "observatory"].includes(style)) style = "bauhaus";
+    if (!["bauhaus", "blush", "polaroid", "white", "slate", "observatory"].includes(style)) style = "bauhaus";
     state.style = style;
     document.querySelectorAll(".style-row").forEach((r) => {
       r.classList.toggle("active", r.dataset.style === style);
@@ -270,7 +314,7 @@
     if (item) {
       const activeImg = document.querySelector(`#frame-${style} .live-apod-img`);
       if (activeImg) {
-        bindImageWithFallback(activeImg, getImageCandidates(item, 1200), item.title);
+        bindStageImageFast(activeImg, item);
       }
     }
   }
@@ -556,10 +600,10 @@
 
     const dateDot = item.date.replace(/-/g, ".");
 
-    // Only set src on the active frame with fetchpriority="high" so main image loads first!
+    // Instant 0ms thumb-cache swap -> crisp 960w Retina upgrade
     const activeImg = document.querySelector(`#frame-${state.style} .live-apod-img`);
     if (activeImg) {
-      bindImageWithFallback(activeImg, getImageCandidates(item, 1200), item.title, true);
+      bindStageImageFast(activeImg, item);
     }
     if (animate) triggerDevelopAnimation();
 
@@ -580,7 +624,9 @@
     document.getElementById("nasaSourceLink").href = item.nasaUrl;
 
     document.getElementById("placardDate").textContent = `${item.displayDateEn} / ${item.displayDateCn}`;
-    document.getElementById("placardArchive").textContent = `${item.archiveId} · Official NASA APOD`;
+    document.getElementById("placardArchive").textContent = `${item.archiveId} · NASA 官方原档`;
+    const placardLink = document.getElementById("placardNasaLink");
+    if (placardLink) placardLink.href = item.nasaUrl;
     document.getElementById("placardExplanation").textContent =
       item.explanation || "Official NASA Astronomy Picture of the Day archival photograph.";
 
@@ -647,8 +693,10 @@
         </div>
       `;
       const thumbImg = btn.querySelector("img");
-      bindImageWithFallback(thumbImg, getImageCandidates(item, 240), item.title, false);
+      bindImageWithFallback(thumbImg, getImageCandidates(item, 240), item.title);
 
+      // Prefetch crisp 960w image on hover so clicking switches instantaneously!
+      btn.addEventListener("mouseenter", () => prefetchStageImage(item), { passive: true });
       btn.addEventListener("click", () => {
         state.selectedIndex = idx;
         applySelectedItem(item, true);
@@ -1014,26 +1062,26 @@
           : (isBlush ? "BLUSH COTTON EDITION" : "OPAL PEARL EDITION");
         ctx.fillText(rightFoot, W - px, 1400);
         ctx.textAlign = "left";
-      } else if (state.style === "white") {
-        // Gallery Pure White Box Frame Export
+      } else if (state.style === "white" || state.style === "slate") {
+        const isSlate = state.style === "slate";
         const W = 1800, H = 1220;
         canvas.width = W; canvas.height = H;
-        ctx.fillStyle = "#fbfaf7";
+        ctx.fillStyle = isSlate ? "#d7d9dc" : "#fbfaf7";
         ctx.fillRect(0, 0, W, H);
         drawPaperGrain(ctx, W, H, false);
 
         const padX = 110, padTop = 96, iw = W - padX * 2, ih = 860;
-        ctx.fillStyle = "#e1dfd8";
+        ctx.fillStyle = isSlate ? "#a7aaaf" : "#e1dfd8";
         ctx.fillRect(padX - 10, padTop - 10, iw + 20, ih + 20);
         drawCoverImage(ctx, img, padX, padTop, iw, ih);
 
         const by = padTop + ih + 78;
-        ctx.fillStyle = "#1b1b19";
+        ctx.fillStyle = isSlate ? "#1e2024" : "#1b1b19";
         ctx.font = "500 34px 'Newsreader', 'Noto Serif SC', Georgia, serif";
         ctx.fillText(item.title, padX, by, 1080);
 
         ctx.textAlign = "right";
-        ctx.fillStyle = "#827f77";
+        ctx.fillStyle = isSlate ? "#53565c" : "#827f77";
         ctx.font = "21px 'IBM Plex Mono', monospace";
         ctx.fillText(`${item.archiveId}  ·  ${dateDot}`, W - padX, by);
         ctx.textAlign = "left";
