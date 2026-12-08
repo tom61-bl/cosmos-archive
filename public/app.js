@@ -435,6 +435,16 @@
     };
   }
 
+  let bundledArchivePromise = null;
+  function loadBundledArchive() {
+    if (!bundledArchivePromise) {
+      bundledArchivePromise = fetch("./apod-archive.json")
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []);
+    }
+    return bundledArchivePromise;
+  }
+
   async function fetchClientSingleApod(y, m, d, exactYear) {
     const dateKey = `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
     const cacheKey = `cosmos_apod_v1_${dateKey}`;
@@ -452,7 +462,7 @@
 
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 12000);
+      const timer = setTimeout(() => ctrl.abort(), 6000);
       const res = await fetch(`https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&date=${dateKey}`, {
         signal: ctrl.signal,
       });
@@ -469,6 +479,36 @@
 
   async function fetchStaticApodCollection(year, month, day, preferredPhotoDate, singleMode) {
     const birthLunar = year ? computeLunarPhaseClient(year, month, day) : null;
+    const bundled = await loadBundledArchive();
+
+    // 1. Instant match from verified bundled NASA archive (0ms, immune to api.nasa.gov 503/429)
+    if (singleMode && preferredPhotoDate) {
+      const exactBundled = bundled.find((it) => it.date === preferredPhotoDate);
+      if (exactBundled) {
+        return {
+          query: { year, month, day },
+          birthLunarPhase: birthLunar,
+          count: 1,
+          items: [{ ...exactBundled, isExactBirthday: year !== null && exactBundled.year === year }],
+        };
+      }
+    }
+
+    const sameDayBundled = bundled
+      .filter((it) => it.month === month && it.day === day)
+      .map((it) => ({ ...it, isExactBirthday: year !== null && it.year === year }))
+      .sort((a, b) => (b.isExactBirthday ? 1 : 0) - (a.isExactBirthday ? 1 : 0) || b.year - a.year);
+
+    if (sameDayBundled.length >= 3) {
+      return {
+        query: { year, month, day },
+        birthLunarPhase: birthLunar,
+        count: sameDayBundled.length,
+        items: sameDayBundled.slice(0, 8),
+      };
+    }
+
+    // 2. Live fetch from NASA APOD API
     if (singleMode && preferredPhotoDate && /^\d{4}-\d{2}-\d{2}$/.test(preferredPhotoDate)) {
       const [py, pm, pd] = preferredPhotoDate.split("-").map((n) => parseInt(n, 10));
       const one = await fetchClientSingleApod(py, pm, pd, year);
@@ -491,13 +531,29 @@
     }
 
     const settled = await Promise.all(candidates.map((y) => fetchClientSingleApod(y, month, day, year)));
-    const items = settled.filter(Boolean);
-    return {
-      query: { year, month, day },
-      birthLunarPhase: birthLunar,
-      count: items.length,
-      items,
-    };
+    const liveItems = settled.filter(Boolean);
+    if (liveItems.length > 0) {
+      return {
+        query: { year, month, day },
+        birthLunarPhase: birthLunar,
+        count: liveItems.length,
+        items: liveItems,
+      };
+    }
+
+    // 3. Graceful curated fallback if api.nasa.gov is returning 503/429
+    if (bundled.length > 0) {
+      const fallbackItems = bundled.slice(0, 8).map((it) => ({ ...it, isExactBirthday: false }));
+      return {
+        query: { year, month, day },
+        birthLunarPhase: birthLunar,
+        count: fallbackItems.length,
+        items: fallbackItems,
+        fallbackNotice: "NASA 实时接口当前维护中（503），已为你展示精选官方馆藏星图；你的出生当晚月相已精确计算。",
+      };
+    }
+
+    return { query: { year, month, day }, birthLunarPhase: birthLunar, count: 0, items: [] };
   }
 
   async function loadDateArchive(year, month, day, preferredPhotoDate = null, singleMode = false) {
@@ -511,26 +567,30 @@
 
     try {
       let data = null;
-      try {
-        const params = new URLSearchParams({ month: String(month), day: String(day) });
-        if (year) params.set("year", String(year));
-        if (singleMode && preferredPhotoDate) {
-          params.set("photo", preferredPhotoDate);
-          params.set("single", "1");
+      const isStaticHost = window.location.hostname.endsWith("github.io");
+
+      if (!isStaticHost) {
+        try {
+          const params = new URLSearchParams({ month: String(month), day: String(day) });
+          if (year) params.set("year", String(year));
+          if (singleMode && preferredPhotoDate) {
+            params.set("photo", preferredPhotoDate);
+            params.set("single", "1");
+          }
+          const res = await fetch(`./api/apod?${params.toString()}`);
+          const ctype = res.headers.get("content-type") || "";
+          if (res.ok && ctype.includes("application/json")) {
+            data = await res.json();
+          } else if (res.status === 400 && ctype.includes("application/json")) {
+            const errData = await res.json();
+            throw new Error(errData.error || "请输入有效的日期");
+          }
+        } catch (backendErr) {
+          if (backendErr.message && backendErr.message.includes("有效")) throw backendErr;
         }
-        const res = await fetch(`./api/apod?${params.toString()}`);
-        const ctype = res.headers.get("content-type") || "";
-        if (res.ok && ctype.includes("application/json")) {
-          data = await res.json();
-        } else if (res.status === 400 && ctype.includes("application/json")) {
-          const errData = await res.json();
-          throw new Error(errData.error || "请输入有效的日期");
-        }
-      } catch (backendErr) {
-        if (backendErr.message && backendErr.message.includes("有效")) throw backendErr;
       }
 
-      // Static hosting (GitHub Pages): fallback seamlessly to NASA APOD API
+      // Static hosting (GitHub Pages): bundled verified NASA archive + live NASA API
       if (!data) {
         data = await fetchStaticApodCollection(year, month, day, preferredPhotoDate, singleMode);
       }
@@ -554,6 +614,7 @@
       renderContactSheet(data.query, data.items);
       applySelectedItem(data.items[idx], state.mode !== "gift");
       syncUrl();
+      if (data.fallbackNotice) showToast(data.fallbackNotice);
     } catch (err) {
       sheetCount.textContent = err.message;
       showToast(err.message);
