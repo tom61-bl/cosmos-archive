@@ -20,6 +20,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Run automated domain & shard guardrails
+        run: node --test tests/cosmos.test.mjs
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload public directory

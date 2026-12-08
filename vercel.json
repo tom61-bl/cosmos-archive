@@ -1,4 +1,6 @@
 {
+  "framework": null,
+  "buildCommand": "",
   "cleanUrls": true,
   "outputDirectory": "public",
   "headers": [
