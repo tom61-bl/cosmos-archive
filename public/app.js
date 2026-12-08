@@ -1003,21 +1003,39 @@
     const origText = triggerBtn ? triggerBtn.textContent : "";
     if (triggerBtn) {
       triggerBtn.disabled = true;
-      triggerBtn.textContent = "生成 300 DPI…";
+      triggerBtn.textContent = "生成超清原图…";
     }
 
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const img = await loadFirstWorkingImage(getImageCandidates(item, 1800));
+      // Prefer full-res NASA DAM raw asset (or 3600w dynamicimage) for 4K / 600 DPI print clarity
+      const hdFn = extractFilename(item.hdImageUrl || item.rawImageUrl);
+      const stdFn = extractFilename(item.rawImageUrl);
+      const ultraCandidates = [
+        buildDamRawUrl(item.year, item.month, hdFn),
+        buildDamDynamicUrl(item.year, item.month, hdFn, 3600),
+        buildDamRawUrl(item.year, item.month, stdFn),
+        ...getImageCandidates(item, 2400),
+      ].filter(Boolean);
+      const img = await loadFirstWorkingImage(ultraCandidates);
       const canvas = document.getElementById("exportCanvas");
       const ctx = canvas.getContext("2d");
+      const SCALE = 2; // 2x Ultra-HD: 2400x3040 (Polaroid) / 3600x2440+ (Landscape)
       const dateDot = item.date.replace(/-/g, ".");
       const ded = state.dedication;
       const lunar = getActiveLunarPhase(item);
 
+      function setupHiRes(W, H) {
+        canvas.width = W * SCALE;
+        canvas.height = H * SCALE;
+        ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+      }
+
       if (state.style === "polaroid" || state.style === "blush") {
         const W = 1200, H = 1520;
-        canvas.width = W; canvas.height = H;
+        setupHiRes(W, H);
         const isBlush = state.style === "blush";
 
         const pGrad = ctx.createLinearGradient(0, 0, W, H);
@@ -1068,7 +1086,7 @@
       } else if (state.style === "white" || state.style === "slate") {
         const isSlate = state.style === "slate";
         const W = 1800, H = 1220;
-        canvas.width = W; canvas.height = H;
+        setupHiRes(W, H);
         ctx.fillStyle = isSlate ? "#d7d9dc" : "#fbfaf7";
         ctx.fillRect(0, 0, W, H);
         drawPaperGrain(ctx, W, H, false);
@@ -1090,7 +1108,7 @@
         ctx.textAlign = "left";
       } else if (state.style === "observatory") {
         const W = 1800, H = 1260;
-        canvas.width = W; canvas.height = H;
+        setupHiRes(W, H);
         ctx.fillStyle = "#111214";
         ctx.fillRect(0, 0, W, H);
         drawPaperGrain(ctx, W, H, true);
@@ -1140,7 +1158,7 @@
         ctx.textAlign = "left";
       } else {
         const W = 1800, H = 1220;
-        canvas.width = W; canvas.height = H;
+        setupHiRes(W, H);
         ctx.fillStyle = "#f9f8f5";
         ctx.fillRect(0, 0, W, H);
         drawPaperGrain(ctx, W, H, false);
@@ -1174,8 +1192,8 @@
         ctx.textAlign = "left";
       }
 
-      downloadCanvas(canvas, `CosmosArchive_${item.date}_${state.style}_300DPI.png`);
-      showToast("300 DPI 星图已导出");
+      downloadCanvas(canvas, `CosmosArchive_${item.date}_${state.style}_UHD_600DPI.png`);
+      showToast(`超清星图已导出（${canvas.width} × ${canvas.height} px）`);
     } catch (err) {
       if (item && item.hdImageUrl) {
         window.open(item.hdImageUrl, "_blank", "noopener");
@@ -1206,8 +1224,13 @@
 
       const canvas = document.getElementById("exportCanvas");
       const W = 1063, H = 1417;
-      canvas.width = W; canvas.height = H;
+      const SCALE = 2; // 2126 x 2834 px (600 DPI razor-sharp print placard)
+      canvas.width = W * SCALE;
+      canvas.height = H * SCALE;
       const ctx = canvas.getContext("2d");
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
 
       ctx.fillStyle = "#f8f6f1";
       ctx.fillRect(0, 0, W, H);
@@ -1311,8 +1334,8 @@
       ctx.fillText("EDITION 1 / 1", W - m, fy);
       ctx.textAlign = "left";
 
-      downloadCanvas(canvas, `CosmosArchive_${item.date}_Placard_300DPI.png`);
-      showToast("300 DPI 美术馆展签已导出");
+      downloadCanvas(canvas, `CosmosArchive_${item.date}_Placard_600DPI.png`);
+      showToast(`600 DPI 超清展签已导出（${canvas.width} × ${canvas.height} px）`);
     } catch (err) {
       showToast(err.message || "展签导出失败");
     } finally {
