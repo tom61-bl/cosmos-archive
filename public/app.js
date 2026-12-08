@@ -185,22 +185,57 @@
   });
 
   // =========================================================================
-  // URL State Serialization & Darkroom Film-Developing Gift Mode
+  // URL State Serialization & Exclusive Encoded Gift Link (?g=<token>)
   // =========================================================================
+  function encodeGiftToken(payload) {
+    const json = JSON.stringify(payload);
+    const bytes = new TextEncoder().encode(json);
+    let bin = "";
+    bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodeGiftToken(token) {
+    try {
+      const b64 = token.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = b64.length % 4 === 0 ? "" : "=".repeat(4 - (b64.length % 4));
+      const bin = atob(b64 + pad);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    } catch (_) {
+      return null;
+    }
+  }
+
   function buildShareUrl(giftMode = true) {
     const url = new URL(window.location.href);
+    const item = state.items[state.selectedIndex];
+    if (giftMode) {
+      const payload = {
+        y: state.query.year || null,
+        m: state.query.month,
+        d: state.query.day,
+        p: item && item.date ? item.date : null,
+        s: state.style,
+        w: state.wall,
+        to: state.to || "",
+        from: state.from || "",
+        msg: state.dedication || DEFAULT_MSG,
+      };
+      url.search = `?g=${encodeGiftToken(payload)}`;
+      return url.toString();
+    }
+
     const params = new URLSearchParams();
     if (state.query.year) params.set("y", String(state.query.year));
     params.set("m", String(state.query.month));
     params.set("d", String(state.query.day));
-    const item = state.items[state.selectedIndex];
     if (item && item.date) params.set("p", item.date);
     if (state.style !== "bauhaus") params.set("s", state.style);
     if (state.wall !== "daylight") params.set("w", state.wall);
     if (state.to) params.set("to", state.to);
     if (state.from) params.set("from", state.from);
     if (state.dedication && state.dedication !== DEFAULT_MSG) params.set("msg", state.dedication);
-    if (giftMode) params.set("mode", "gift");
     url.search = params.toString();
     return url.toString();
   }
@@ -222,7 +257,7 @@
   }
 
   function setStyle(style) {
-    if (!["bauhaus", "walnut", "polaroid", "white", "observatory", "carbon"].includes(style)) style = "bauhaus";
+    if (!["bauhaus", "blush", "polaroid", "white", "observatory"].includes(style)) style = "bauhaus";
     state.style = style;
     document.querySelectorAll(".style-row").forEach((r) => {
       r.classList.toggle("active", r.dataset.style === style);
@@ -778,6 +813,13 @@
 
   document.getElementById("btnPreviewGift").addEventListener("click", () => {
     enterGiftMode(true);
+    showToast("预览模式：按 Esc 可返回编辑；真实礼盒链接不可编辑");
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.mode === "gift" && !state.lockedGiftLink) {
+      exitGiftMode();
+    }
   });
 
   document.getElementById("btnUnsealGift").addEventListener("click", () => {
@@ -792,7 +834,7 @@
     }, 560);
   });
 
-  document.getElementById("btnExitGiftMode").addEventListener("click", exitGiftMode);
+  // Gift link is intentionally exclusive (no exit button in DOM)
 
   // =========================================================================
   // 300 DPI Print-Ready Canvas Exporters (CJK-Safe + Fonts Ready + Paper Grain)
@@ -898,84 +940,55 @@
       const ded = state.dedication;
       const lunar = getActiveLunarPhase(item);
 
-      if (state.style === "polaroid" || state.style === "carbon") {
+      if (state.style === "polaroid" || state.style === "blush") {
         const W = 1200, H = 1520;
         canvas.width = W; canvas.height = H;
-        const isCarbon = state.style === "carbon";
+        const isBlush = state.style === "blush";
 
-        if (isCarbon) {
-          ctx.fillStyle = "#16171a";
-          ctx.fillRect(0, 0, W, H);
+        const pGrad = ctx.createLinearGradient(0, 0, W, H);
+        if (isBlush) {
+          pGrad.addColorStop(0, "#f7dfe5");
+          pGrad.addColorStop(0.5, "#efcfd7");
+          pGrad.addColorStop(1, "#e6bec9");
         } else {
-          // Subtle pearlescent mother-of-pearl cotton paper gradient
-          const pGrad = ctx.createLinearGradient(0, 0, W, H);
-          pGrad.addColorStop(0, "#fcf5f7");
-          pGrad.addColorStop(0.5, "#f3f6fb");
-          pGrad.addColorStop(1, "#f5f0fa");
-          ctx.fillStyle = pGrad;
-          ctx.fillRect(0, 0, W, H);
+          pGrad.addColorStop(0, "#e5eff9");
+          pGrad.addColorStop(0.5, "#eae5f7");
+          pGrad.addColorStop(1, "#dff2f1");
         }
-        drawPaperGrain(ctx, W, H, isCarbon);
+        ctx.fillStyle = pGrad;
+        ctx.fillRect(0, 0, W, H);
+        drawPaperGrain(ctx, W, H, false);
 
         const px = 76, py = 76, pw = W - 152, ph = 980;
-        ctx.fillStyle = "#08090c";
+        ctx.fillStyle = isBlush ? "#231419" : "#14161e";
         ctx.fillRect(px - 2, py - 2, pw + 4, ph + 4);
         drawCoverImage(ctx, img, px, py, pw, ph);
 
-        ctx.fillStyle = isCarbon ? "#f0eee9" : "#1f1d1a";
+        ctx.fillStyle = isBlush ? "#4a2933" : "#26293a";
         ctx.font = "500 44px 'Newsreader', 'Noto Serif SC', Georgia, serif";
         ctx.fillText(item.title, px, 1166, pw - 210);
 
         ctx.textAlign = "right";
-        ctx.fillStyle = isCarbon ? "#7c7a74" : "#8c8478";
+        ctx.fillStyle = isBlush ? "#8f6370" : "#6c728a";
         ctx.font = "24px 'IBM Plex Mono', monospace";
         ctx.fillText(dateDot, W - px, 1164);
         ctx.textAlign = "left";
 
-        ctx.fillStyle = isCarbon ? "#b4b0a8" : "#4f4a43";
+        ctx.fillStyle = isBlush ? "#6b4652" : "#44495e";
         ctx.font = "30px 'Newsreader', 'Noto Serif SC', serif";
         wrapCanvasText(ctx, ded, px, 1228, pw, 44, 2);
 
-        ctx.fillStyle = isCarbon ? "rgba(255,255,255,0.12)" : "rgba(24,24,23,0.12)";
+        ctx.fillStyle = isBlush ? "rgba(92,48,62,0.16)" : "rgba(38,41,58,0.14)";
         ctx.fillRect(px, 1345, pw, 2);
 
-        ctx.fillStyle = isCarbon ? "#6f6d68" : "#8f897f";
+        ctx.fillStyle = isBlush ? "#8d6370" : "#747a91";
         ctx.font = "21px 'IBM Plex Mono', monospace";
         ctx.fillText(`NASA · ${item.archiveId}`, px, 1400);
         ctx.textAlign = "right";
         const rightFoot = state.to
           ? `FOR ${state.to.toUpperCase()}`
-          : (isCarbon ? "SILVER GELATIN ARCHIVE" : "PEARL COTTON EDITION");
+          : (isBlush ? "BLUSH COTTON EDITION" : "OPAL PEARL EDITION");
         ctx.fillText(rightFoot, W - px, 1400);
-        ctx.textAlign = "left";
-      } else if (state.style === "walnut") {
-        const W = 1800, H = 1200;
-        canvas.width = W; canvas.height = H;
-        ctx.fillStyle = "#f2efe8";
-        ctx.fillRect(0, 0, W, H);
-        drawPaperGrain(ctx, W, H, false);
-
-        const padX = 110, padTop = 92, iw = W - padX * 2, ih = 830;
-        ctx.fillStyle = "#d5cfc3";
-        ctx.fillRect(padX - 10, padTop - 10, iw + 20, ih + 20);
-        drawCoverImage(ctx, img, padX, padTop, iw, ih);
-
-        const bw = 720, bh = 132, bx = (W - bw) / 2, by = 988;
-        const grad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
-        grad.addColorStop(0, "#c8b27c");
-        grad.addColorStop(0.5, "#ad955c");
-        grad.addColorStop(1, "#987f47");
-        ctx.fillStyle = grad;
-        ctx.fillRect(bx, by, bw, bh);
-
-        ctx.textAlign = "center";
-        ctx.fillStyle = "#241b0c";
-        ctx.font = "18px 'IBM Plex Mono', monospace";
-        ctx.fillText(`NASA · APOD ARCHIVE · ${item.archiveId}`, W / 2, by + 34);
-        ctx.font = "600 30px 'Newsreader', 'Noto Serif SC', Georgia, serif";
-        ctx.fillText(`${item.title}  ·  ${dateDot}`, W / 2, by + 76, bw - 44);
-        ctx.font = "22px 'Newsreader', 'Noto Serif SC', Georgia, serif";
-        ctx.fillText(ded, W / 2, by + 110, bw - 44);
         ctx.textAlign = "left";
       } else if (state.style === "white") {
         // Gallery Pure White Box Frame Export
@@ -1245,17 +1258,36 @@
   // =========================================================================
   function initFromUrl() {
     const qs = new URLSearchParams(window.location.search);
-    const yParam = qs.get("y");
-    const year = yParam !== null && yParam.trim() !== "" ? parseInt(yParam, 10) : (qs.has("m") ? null : 2005);
-    const month = Math.min(12, Math.max(1, parseInt(qs.get("m") || "7", 10) || 7));
-    const day = Math.min(31, Math.max(1, parseInt(qs.get("d") || "13", 10) || 13));
-    const photo = qs.get("p") || null;
-    const style = qs.get("s") || "bauhaus";
-    const wall = qs.get("w") || "daylight";
-    const to = (qs.get("to") || "").trim();
-    const from = (qs.get("from") || "").trim();
-    const msg = (qs.get("msg") || "").trim() || DEFAULT_MSG;
-    const isGift = qs.get("mode") === "gift";
+    const giftToken = qs.get("g");
+    let year, month, day, photo, style, wall, to, from, msg, isGift;
+
+    const decoded = giftToken ? decodeGiftToken(giftToken) : null;
+    if (decoded) {
+      year = decoded.y ? parseInt(decoded.y, 10) : null;
+      month = Math.min(12, Math.max(1, parseInt(decoded.m || "7", 10) || 7));
+      day = Math.min(31, Math.max(1, parseInt(decoded.d || "13", 10) || 13));
+      photo = decoded.p || null;
+      style = decoded.s || "bauhaus";
+      wall = decoded.w || "daylight";
+      to = (decoded.to || "").trim();
+      from = (decoded.from || "").trim();
+      msg = (decoded.msg || "").trim() || DEFAULT_MSG;
+      isGift = true;
+      state.lockedGiftLink = true;
+    } else {
+      const yParam = qs.get("y");
+      year = yParam !== null && yParam.trim() !== "" ? parseInt(yParam, 10) : (qs.has("m") ? null : 2005);
+      month = Math.min(12, Math.max(1, parseInt(qs.get("m") || "7", 10) || 7));
+      day = Math.min(31, Math.max(1, parseInt(qs.get("d") || "13", 10) || 13));
+      photo = qs.get("p") || null;
+      style = qs.get("s") || "bauhaus";
+      wall = qs.get("w") || "daylight";
+      to = (qs.get("to") || "").trim();
+      from = (qs.get("from") || "").trim();
+      msg = (qs.get("msg") || "").trim() || DEFAULT_MSG;
+      isGift = qs.get("mode") === "gift";
+      state.lockedGiftLink = isGift;
+    }
 
     state.query = { year, month, day };
     state.to = to;
