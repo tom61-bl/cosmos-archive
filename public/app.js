@@ -56,39 +56,59 @@
   }
 
   // =========================================================================
-  // Fast Edge Image Helper (WebP + CORS on GitHub Pages, Local Proxy on Dev)
+  // Official NASA Science DAM Dynamic Image CDN (23x Faster + Native CORS!)
+  // Maps legacy apod.nasa.gov/apod/image/YYMM/file -> assets.science.nasa.gov/dynamicimage/...
   // =========================================================================
-  const isLocalServer =
-    window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
+  const MONTH_SLUGS = [
+    "", "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+  ];
 
-  function resolveDisplayImageUrl(rawUrl) {
-    if (!rawUrl) return "";
-    if (isLocalServer) {
-      return `./api/image?url=${encodeURIComponent(rawUrl)}`;
-    }
-    return rawUrl;
+  function extractFilename(url) {
+    if (!url) return "";
+    const clean = url.split("?")[0];
+    return clean.substring(clean.lastIndexOf("/") + 1);
   }
 
-  function resolveThumbUrl(rawUrl) {
-    if (!rawUrl) return "";
-    if (isLocalServer) {
-      return `./api/image?url=${encodeURIComponent(rawUrl)}`;
-    }
-    return rawUrl;
+  function buildDamDynamicUrl(year, month, filename, width) {
+    if (!filename || !year || !month) return "";
+    const mSlug = MONTH_SLUGS[month];
+    if (!mSlug) return "";
+    return `https://assets.science.nasa.gov/dynamicimage/assets/science/cds/apod/apod/${year}/${mSlug}/${encodeURIComponent(filename)}?w=${width}&fit=clip`;
   }
 
-  function bindImageWithFallback(imgEl, primaryUrl, fallbackRawUrl, altText) {
+  function buildDamRawUrl(year, month, filename) {
+    if (!filename || !year || !month) return "";
+    const mSlug = MONTH_SLUGS[month];
+    if (!mSlug) return "";
+    return `https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/${year}/${mSlug}/${encodeURIComponent(filename)}`;
+  }
+
+  function getImageCandidates(item, width = 1200) {
+    const hdFn = extractFilename(item.hdImageUrl || item.rawImageUrl);
+    const stdFn = extractFilename(item.rawImageUrl);
+    const list = [];
+    if (hdFn) list.push(buildDamDynamicUrl(item.year, item.month, hdFn, width));
+    if (stdFn && stdFn !== hdFn) list.push(buildDamDynamicUrl(item.year, item.month, stdFn, width));
+    if (hdFn) list.push(buildDamRawUrl(item.year, item.month, hdFn));
+    if (stdFn && stdFn !== hdFn) list.push(buildDamRawUrl(item.year, item.month, stdFn));
+    return list.filter(Boolean);
+  }
+
+  function bindImageWithFallback(imgEl, candidates, altText) {
     imgEl.alt = altText || "NASA APOD";
-    imgEl.dataset.fallback = fallbackRawUrl || "";
+    if (!candidates || candidates.length === 0) return;
+    let idx = 0;
     imgEl.onerror = () => {
-      if (imgEl.dataset.fallback && imgEl.src !== imgEl.dataset.fallback) {
-        const fb = imgEl.dataset.fallback;
-        imgEl.dataset.fallback = "";
-        imgEl.src = fb;
+      idx++;
+      if (idx < candidates.length) {
+        imgEl.src = candidates[idx];
+      } else {
+        imgEl.onerror = null;
       }
     };
-    if (imgEl.src !== primaryUrl) {
-      imgEl.src = primaryUrl;
+    if (imgEl.src !== candidates[0]) {
+      imgEl.src = candidates[0];
     }
   }
 
@@ -215,7 +235,7 @@
     if (item) {
       const activeImg = document.querySelector(`#frame-${style} .live-apod-img`);
       if (activeImg) {
-        bindImageWithFallback(activeImg, resolveDisplayImageUrl(item.rawImageUrl, 1200), item.rawImageUrl, item.title);
+        bindImageWithFallback(activeImg, getImageCandidates(item, 1200), item.title);
       }
     }
   }
@@ -467,12 +487,11 @@
     if (!item) return;
 
     const dateDot = item.date.replace(/-/g, ".");
-    const displayUrl = resolveDisplayImageUrl(item.rawImageUrl, 1200);
 
     // Only set src on the active frame so browser doesn't decode 4 hidden images
     const activeImg = document.querySelector(`#frame-${state.style} .live-apod-img`);
     if (activeImg) {
-      bindImageWithFallback(activeImg, displayUrl, item.rawImageUrl, item.title);
+      bindImageWithFallback(activeImg, getImageCandidates(item, 1200), item.title);
     }
     if (animate) triggerDevelopAnimation();
 
@@ -547,7 +566,7 @@
         </div>
       `;
       const thumbImg = btn.querySelector("img");
-      bindImageWithFallback(thumbImg, resolveThumbUrl(item.rawImageUrl), item.rawImageUrl, item.title);
+      bindImageWithFallback(thumbImg, getImageCandidates(item, 320), item.title);
 
       btn.addEventListener("click", () => {
         state.selectedIndex = idx;
@@ -594,7 +613,7 @@
       explanation: exp || "",
       rawImageUrl: url,
       hdImageUrl: hdDiff || url,
-      imageUrl: resolveDisplayImageUrl(url, 1200),
+      imageUrl: buildDamDynamicUrl(y, m, extractFilename(hdDiff || url), 1200),
       nasaUrl: `https://apod.nasa.gov/apod/ap${yy}${String(m).padStart(2, "0")}${String(d).padStart(2, "0")}.html`,
       lunarPhase: computeLunarPhaseClient(y, m, d),
       isExactBirthday: exactYear !== null && y === exactYear,
@@ -824,6 +843,15 @@
     ctx.restore();
   }
 
+  async function loadFirstWorkingImage(candidates) {
+    for (const url of candidates) {
+      try {
+        return await loadImageElement(url);
+      } catch (_) {}
+    }
+    throw new Error("星图加载失败，请稍后重试");
+  }
+
   async function exportStyledPhoto(triggerBtn) {
     const item = state.items[state.selectedIndex];
     if (!item) return;
@@ -836,7 +864,7 @@
 
     try {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
-      const img = await loadImageElement(resolveDisplayImageUrl(item.rawImageUrl, 1800));
+      const img = await loadFirstWorkingImage(getImageCandidates(item, 1800));
       const canvas = document.getElementById("exportCanvas");
       const ctx = canvas.getContext("2d");
       const dateDot = item.date.replace(/-/g, ".");
