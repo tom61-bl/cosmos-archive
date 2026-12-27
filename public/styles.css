@@ -91,6 +91,7 @@
 
 html, body {
   min-height: 100%;
+  overflow-x: clip;
   background-color: var(--bg-page);
   color: var(--ink-primary);
   font-family: var(--font-sans);
@@ -99,6 +100,15 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.45s ease, color 0.35s ease;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--ink-primary);
+  outline-offset: 2px;
 }
 
 /* ==========================================================================
@@ -402,6 +412,7 @@ html, body {
 
 .rig-object {
   position: relative;
+  max-width: 100%;
   transform-style: preserve-3d;
   will-change: transform;
 }
@@ -439,19 +450,8 @@ html, body {
   background-size: 220% 220%;
 }
 
-/* Subtle Darkroom Develop Animation */
-@keyframes silverDevelop {
-  0% { filter: brightness(0.06) contrast(1.45) saturate(0) blur(3px); }
-  45% { filter: brightness(0.55) contrast(1.18) saturate(0.45) blur(0.8px); }
-  100% { filter: brightness(1) contrast(1) saturate(1) blur(0); }
-}
-
-.is-developing {
-  animation: silverDevelop 2.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
 /* ==========================================================================
-   5 ZERO-PLASTIC PHYSICAL FRAME STYLES
+   6 ZERO-PLASTIC PHYSICAL FRAME STYLES
    ========================================================================== */
 .frame-shell {
   display: none;
@@ -464,7 +464,7 @@ html, body {
 
 /* --- STYLE 1: Bauhaus Suspension (职场极简 · 不锈钢圆杆悬浮亚克力) --- */
 .frame-bauhaus {
-  width: min(680px, 90vw);
+  width: min(680px, 100%);
   padding: 36px 32px;
 }
 
@@ -622,7 +622,7 @@ html, body {
 
 /* --- STYLE 2: Polaroid Dusty Rose Pink Cotton Paper (蔷薇粉红 · 宝丽来限量相纸) --- */
 .frame-blush {
-  width: min(432px, 84vw);
+  width: min(432px, 100%);
   position: relative;
   padding: 20px 20px 28px;
   border-radius: 3px;
@@ -688,7 +688,7 @@ html, body {
 
 /* --- STYLE 3: SX-70 Twilight Opal Pearl Polaroid (暮光珠彩 · 星雾蓝紫贝母) --- */
 .frame-polaroid {
-  width: min(432px, 84vw);
+  width: min(432px, 100%);
   position: relative;
   padding: 20px 20px 28px;
   border-radius: 3px;
@@ -770,9 +770,9 @@ html, body {
   text-transform: uppercase;
 }
 
-/* --- STYLE 4: Palomar Observatory Archival Glass Plate (宇宙硬核) --- */
+/* --- STYLE 6: Palomar Observatory Archival Glass Plate (宇宙硬核) --- */
 .frame-observatory {
-  width: min(650px, 90vw);
+  width: min(650px, 100%);
   position: relative;
   padding: 16px;
   border-radius: 2px;
@@ -843,9 +843,9 @@ html, body {
   text-overflow: ellipsis;
 }
 
-/* --- STYLE 5: Gallery Pure White Box Frame (极简纯白 · 美术馆立体白框) --- */
+/* --- STYLE 4: Gallery Pure White Box Frame (极简纯白 · 美术馆立体白框) --- */
 .frame-white {
-  width: min(650px, 90vw);
+  width: min(650px, 100%);
   position: relative;
   padding: 18px;
   border-radius: 2px;
@@ -919,7 +919,7 @@ html, body {
 
 /* --- STYLE 5: Architectural Slate Gray Frame (建筑暖灰 · 清水混凝土灰框) --- */
 .frame-slate {
-  width: min(650px, 90vw);
+  width: min(650px, 100%);
   position: relative;
   padding: 18px;
   border-radius: 2px;
@@ -989,59 +989,6 @@ html, body {
   letter-spacing: 0.12em;
   color: #53565c;
   flex-shrink: 0;
-}
-
-/* --- STYLE 6: Silver Gelatin Carbon Polaroid (文艺暗房 · 黑卡棉纸) --- */
-.frame-carbon {
-  width: min(372px, 82vw);
-  position: relative;
-  padding: 20px 20px 28px;
-  border-radius: 3px;
-  background: linear-gradient(165deg, #1b1c1f 0%, #121315 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.7);
-  color: #e6e4df;
-}
-
-.carbon-pocket {
-  position: relative;
-  padding: 1px;
-  background: #050506;
-  box-shadow:
-    inset 0 2px 6px rgba(0, 0, 0, 0.85),
-    0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
-}
-
-.carbon-title {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 20px;
-  font-weight: 500;
-  color: #f0eee9;
-  line-height: 1.15;
-}
-
-.carbon-dedication {
-  font-family: var(--font-serif);
-  font-size: 13.5px;
-  color: #a3a099;
-  line-height: 1.5;
-}
-
-.carbon-footer {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  color: #6f6d68;
-  text-transform: uppercase;
 }
 
 /* Shared Artwork Image Aspect Ratios */
@@ -1311,6 +1258,55 @@ html, body {
 .style-row-desc,
 .style-row-tag {
   display: none;
+}
+
+.style-active-desc {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--rule-strong);
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+/* Site Footer */
+.site-footer {
+  border-top: 1px solid var(--rule-hairline);
+  margin-top: 8px;
+}
+
+.site-footer-inner {
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 18px clamp(20px, 3.2vw, 52px) 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-tertiary);
+}
+
+.site-footer a {
+  color: var(--ink-secondary);
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.site-footer a:hover {
+  color: var(--ink-primary);
+}
+
+.footer-hints kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-secondary);
 }
 
 /* Museum Exhibition Placard (展签) */
@@ -1597,9 +1593,35 @@ html[data-mode="gift"] .stage-top-meta {
 }
 
 @media (max-width: 680px) {
+  .topbar-inner {
+    gap: 12px;
+  }
+  .date-form {
+    width: 100%;
+  }
+  .date-field {
+    flex: 1 1 86px;
+  }
   .gallery-wall {
-    min-height: 460px;
-    padding: 52px 16px 36px;
+    min-height: 440px;
+    padding: 64px 14px 32px;
+  }
+  .stage-top-meta {
+    top: 12px;
+    left: 14px;
+    right: 14px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .frame-bauhaus {
+    padding: 20px 18px;
+  }
+  .bh-acrylic {
+    padding: 14px;
+  }
+  .white-mat,
+  .slate-mat {
+    padding: 18px 16px 14px;
   }
   html[data-mode="gift"] .gallery-wall {
     min-height: 500px;

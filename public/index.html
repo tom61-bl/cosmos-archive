@@ -6,9 +6,21 @@
   <title>COSMOS ARCHIVE — 生日宇宙策展馆</title>
   <meta name="description" content="输入任意日期，检索那一晚 NASA 官方天文档案定格的真实星光，定制私人暗房显影礼盒、手机锁屏壁纸与 600 DPI 美术馆展签。" />
   <meta name="theme-color" content="#0a0d16" />
+  <link rel="canonical" href="https://tom61-bl.github.io/cosmos-archive/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0d16'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23e8dfc8' stroke-width='1.5'/%3E%3Cpath d='M16 7a9 9 0 0 1 0 18 6.5 6.5 0 0 0 0-18z' fill='%23e8dfc8'/%3E%3Ccircle cx='24' cy='8' r='1.5' fill='%23f2f0eb'/%3E%3C/svg%3E" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="生日宇宙私人特展 · 那一晚的星光" />
-  <meta property="og:description" content="一张尚未显影的 NASA 官方宇宙底片，记录你来到世界那一天的真实星光。" />
+  <meta property="og:site_name" content="Cosmos Archive" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:url" content="https://tom61-bl.github.io/cosmos-archive/" />
+  <meta property="og:title" content="Cosmos Archive · 生日宇宙策展馆 — 那一晚的星光" />
+  <meta property="og:description" content="输入任意日期，检索那一晚 NASA 官方天文档案定格的真实星光，定制私人暗房显影礼盒、手机锁屏壁纸与 600 DPI 美术馆展签。" />
+  <meta property="og:image" content="https://tom61-bl.github.io/cosmos-archive/og-preview.png" />
+  <meta property="og:image:width" content="1440" />
+  <meta property="og:image:height" content="900" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Cosmos Archive · 生日宇宙策展馆" />
+  <meta name="twitter:description" content="Explore 10,967+ genuine NASA APOD photographs for any birthday, with 6 museum-grade physical frames, darkroom gift mode & 600 DPI exports." />
+  <meta name="twitter:image" content="https://tom61-bl.github.io/cosmos-archive/og-preview.png" />
   <link rel="preconnect" href="https://assets.science.nasa.gov" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -77,11 +89,12 @@
           <select id="inputDay"></select>
         </div>
         <button type="submit" id="btnFetch" class="btn-primary">检索星图档案</button>
+        <button type="button" id="btnRandom" class="btn-ghost" title="随机探索 NASA 历史上的某一天">随机一天</button>
       </form>
 
       <div class="wall-switch" role="group" aria-label="画廊墙面光线">
-        <button type="button" class="wall-btn active" data-wall="daylight">日光</button>
-        <button type="button" class="wall-btn" data-wall="gallery">暗场</button>
+        <button type="button" class="wall-btn active" data-wall="daylight" aria-pressed="true">日光</button>
+        <button type="button" class="wall-btn" data-wall="gallery" aria-pressed="false">暗场</button>
       </div>
     </div>
   </header>
@@ -272,11 +285,11 @@
     <!-- Right 35%: Curatorial Controls + Museum Exhibition Placard -->
     <aside class="rail-column">
 
-      <!-- 5 Frame Styles -->
+      <!-- 6 Frame Styles -->
       <div class="curator-only">
-        <div class="rail-section-label">装裱材质与风格</div>
+        <div class="rail-section-label">装裱材质与风格（6 款实体工艺）</div>
         <div class="style-list" id="styleList">
-          <button type="button" class="style-row active" data-style="bauhaus">
+          <button type="button" class="style-row active" data-style="bauhaus" aria-pressed="true">
             <span class="style-swatch swatch-bauhaus" aria-hidden="true"></span>
             <div class="style-row-main">
               <span class="style-row-name">Bauhaus 金属杆悬浮亚克力</span>
@@ -316,7 +329,7 @@
             </div>
             <span class="style-row-tag">建筑暖灰</span>
           </button>
-          <button type="button" class="style-row" data-style="observatory">
+          <button type="button" class="style-row" data-style="observatory" aria-pressed="false">
             <span class="style-swatch swatch-black" aria-hidden="true"></span>
             <div class="style-row-main">
               <span class="style-row-name">Palomar 天文台深空黑铝底片</span>
@@ -325,6 +338,7 @@
             <span class="style-row-tag">深空黑铝</span>
           </button>
         </div>
+        <p class="style-active-desc" id="styleActiveDesc">冷银拉丝不锈钢圆杆 · 双层光学折射亚克力</p>
       </div>
 
       <!-- Dedication, Online Share & Export -->
@@ -403,6 +417,13 @@
 
     </aside>
   </main>
+
+  <footer class="site-footer curator-only">
+    <div class="site-footer-inner">
+      <span>NASA APOD 1995–2026 官方公开档案 · 366 天 10,967+ 张真实天文影像</span>
+      <span class="footer-hints">快捷键 <kbd>←</kbd> <kbd>→</kbd> 切换同日底片 · <a href="https://github.com/tom61-bl/cosmos-archive" target="_blank" rel="noopener">GitHub ↗</a></span>
+    </div>
+  </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <canvas id="exportCanvas" style="display: none;"></canvas>

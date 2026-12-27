@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+  ALLOWED_STYLES,
   isValidGregorianDate,
   computeLunarPhase,
   encodeGiftToken,
@@ -16,7 +17,9 @@ import {
 import { FRAME_PALETTES, tokenizeMixedText } from "../public/js/frames.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, "..", "public", "data");
+const ROOT_DIR = path.join(__dirname, "..");
+const PUBLIC_DIR = path.join(ROOT_DIR, "public");
+const DATA_DIR = path.join(PUBLIC_DIR, "data");
 
 test("Gregorian date guardrail accepts 1980-2026 & leap days and rejects invalid dates", () => {
   assert.equal(isValidGregorianDate(1980, 1, 1), true);
@@ -110,4 +113,53 @@ test("All 12 monthly shards cover 366/366 calendar days and >10,000 valid NASA D
 
   assert.equal(totalDays, 366, `Expected all 366 calendar days, got ${totalDays}`);
   assert.ok(totalPhotos > 10500, `Expected >10,500 NASA photos, got ${totalPhotos}`);
+});
+
+test("Legacy GIF assets bypass NASA dynamicimage resizer and fall back to raw DAM URLs", () => {
+  const gifItem = hydrateShardRecord(
+    ["1996-05-01", "Legacy Comet Animation", "NASA", "https://apod.nasa.gov/apod/image/comet.gif", "", ""],
+    1996
+  );
+  const candidates = getImageCandidates(gifItem, 960);
+  assert.ok(candidates.length >= 1);
+  assert.ok(
+    candidates.every((u) => !u.includes("/dynamicimage/")),
+    `GIF URL must bypass dynamicimage resizer: ${candidates.join(", ")}`
+  );
+  assert.ok(candidates[0].includes("/content/dam/"));
+});
+
+test("HTML SEO, Open Graph, favicon, and 6-frame DOM sync guardrails", () => {
+  const html = fs.readFileSync(path.join(PUBLIC_DIR, "index.html"), "utf-8");
+  for (const needle of [
+    'rel="canonical"',
+    'rel="icon"',
+    'property="og:title"',
+    'property="og:description"',
+    'property="og:image"',
+    'name="twitter:card"',
+    'id="styleActiveDesc"',
+    'id="btnRandom"',
+  ]) {
+    assert.ok(html.includes(needle), `public/index.html missing ${needle}`);
+  }
+  for (const style of ALLOWED_STYLES) {
+    assert.ok(html.includes(`id="frame-${style}"`), `Missing frame DOM #frame-${style}`);
+    assert.ok(html.includes(`data-style="${style}"`), `Missing style selector button data-style="${style}"`);
+  }
+});
+
+test("CSS has no dead frame rules, duplicate develop keyframes, or 90vw mobile overflow traps", () => {
+  const css = fs.readFileSync(path.join(PUBLIC_DIR, "styles.css"), "utf-8");
+  assert.ok(!css.includes(".frame-carbon"), "Dead CSS .frame-carbon should remain removed");
+  assert.ok(!css.includes("@keyframes silverDevelop"), "Duplicate keyframe silverDevelop should remain removed");
+  assert.ok(!css.includes("90vw"), "Frames should use 100% max-width instead of 90vw to prevent mobile clipping");
+  assert.ok(css.includes("overflow-x: clip"), "Root overflow-x: clip guardrail missing");
+});
+
+test("Static deployment config (vercel.json) and MIT LICENSE are intact", () => {
+  const vercel = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "vercel.json"), "utf-8"));
+  assert.equal(vercel.outputDirectory, "public");
+  assert.equal(vercel.buildCommand, "");
+  assert.ok(fs.existsSync(path.join(ROOT_DIR, "LICENSE")), "Missing MIT LICENSE file");
 });

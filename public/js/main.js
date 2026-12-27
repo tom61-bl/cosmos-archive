@@ -101,7 +101,13 @@ function bindStageImageFast(imgEl, item) {
   imgEl.alt = item.title || "NASA APOD";
   imgEl.setAttribute("fetchpriority", "high");
 
-  if (thumbCandidates[0] && !prefetchedUrls.has(hdCandidates[0])) {
+  if (hdCandidates[0] && imgEl.src === hdCandidates[0]) return;
+  if (hdCandidates[0] && prefetchedUrls.has(hdCandidates[0])) {
+    imgEl.src = hdCandidates[0];
+    return;
+  }
+
+  if (thumbCandidates[0]) {
     imgEl.src = thumbCandidates[0];
   }
 
@@ -184,15 +190,26 @@ function setWall(wall) {
   state.wall = ALLOWED_WALLS.includes(wall) ? wall : "daylight";
   document.documentElement.setAttribute("data-wall", state.wall);
   document.querySelectorAll(".wall-btn").forEach((b) => {
-    b.classList.toggle("active", b.dataset.wall === state.wall);
+    const isActive = b.dataset.wall === state.wall;
+    b.classList.toggle("active", isActive);
+    b.setAttribute("aria-pressed", String(isActive));
   });
 }
 
 function setStyle(style) {
   state.style = ALLOWED_STYLES.includes(style) ? style : "bauhaus";
+  let activeDesc = "";
   document.querySelectorAll(".style-row").forEach((r) => {
-    r.classList.toggle("active", r.dataset.style === state.style);
+    const isActive = r.dataset.style === state.style;
+    r.classList.toggle("active", isActive);
+    r.setAttribute("aria-pressed", String(isActive));
+    if (isActive) {
+      const descEl = r.querySelector(".style-row-desc");
+      if (descEl) activeDesc = descEl.textContent;
+    }
   });
+  const descOut = document.getElementById("styleActiveDesc");
+  if (descOut && activeDesc) descOut.textContent = activeDesc;
   document.querySelectorAll(".frame-shell").forEach((f) => {
     f.classList.toggle("active", f.id === `frame-${state.style}`);
   });
@@ -338,7 +355,10 @@ function applySelectedItem(item, animate = true) {
   syncPersonalCopy();
 
   document.querySelectorAll(".thumb-item").forEach((btn, idx) => {
-    btn.classList.toggle("selected", idx === state.selectedIndex);
+    const isSel = idx === state.selectedIndex;
+    btn.classList.toggle("selected", isSel);
+    if (isSel) btn.setAttribute("aria-current", "true");
+    else btn.removeAttribute("aria-current");
   });
 }
 
@@ -365,17 +385,35 @@ function renderContactSheet(query, items) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `thumb-item${idx === state.selectedIndex ? " selected" : ""}`;
-    btn.innerHTML = `
-      <div class="thumb-img-wrap">
-        <img alt="" loading="lazy" decoding="async" />
-        ${item.isExactBirthday ? '<span class="thumb-badge">出生当年</span>' : ""}
-      </div>
-      <div class="thumb-meta">
-        <div class="thumb-year">${item.year}.${String(item.month).padStart(2, "0")}.${String(item.day).padStart(2, "0")}</div>
-        <div class="thumb-name" title="${item.title}">${item.title}</div>
-      </div>
-    `;
-    bindThumbImage(btn.querySelector("img"), getImageCandidates(item, 240), item.title);
+    if (idx === state.selectedIndex) btn.setAttribute("aria-current", "true");
+
+    const imgWrap = document.createElement("div");
+    imgWrap.className = "thumb-img-wrap";
+    const img = document.createElement("img");
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    imgWrap.appendChild(img);
+    if (item.isExactBirthday) {
+      const badge = document.createElement("span");
+      badge.className = "thumb-badge";
+      badge.textContent = "出生当年";
+      imgWrap.appendChild(badge);
+    }
+
+    const meta = document.createElement("div");
+    meta.className = "thumb-meta";
+    const yearEl = document.createElement("div");
+    yearEl.className = "thumb-year";
+    yearEl.textContent = `${item.year}.${String(item.month).padStart(2, "0")}.${String(item.day).padStart(2, "0")}`;
+    const nameEl = document.createElement("div");
+    nameEl.className = "thumb-name";
+    nameEl.title = item.title;
+    nameEl.textContent = item.title;
+    meta.append(yearEl, nameEl);
+
+    btn.append(imgWrap, meta);
+    bindThumbImage(img, getImageCandidates(item, 240), item.title);
     btn.addEventListener("mouseenter", () => prefetchStageImage(item), { passive: true });
     btn.addEventListener("click", () => {
       state.selectedIndex = idx;
@@ -456,6 +494,20 @@ dateForm.addEventListener("submit", (e) => {
   loadDateArchive(y, parseInt(inputMonth.value, 10), parseInt(inputDay.value, 10), null, false);
 });
 
+const btnRandom = document.getElementById("btnRandom");
+if (btnRandom) {
+  btnRandom.addEventListener("click", () => {
+    const y = 1995 + Math.floor(Math.random() * 31);
+    const m = 1 + Math.floor(Math.random() * 12);
+    const maxD = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const d = 1 + Math.floor(Math.random() * maxD);
+    inputYear.value = String(y);
+    inputMonth.value = String(m);
+    inputDay.value = String(d);
+    loadDateArchive(y, m, d, null, false);
+  });
+}
+
 document.getElementById("btnToggleMore").addEventListener("click", () => {
   state.showAllThumbs = !state.showAllThumbs;
   renderContactSheet(state.query, state.items);
@@ -500,7 +552,23 @@ document.getElementById("btnPreviewGift").addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && state.mode === "gift" && !state.lockedGiftLink) exitGiftMode();
+  if (e.key === "Escape" && state.mode === "gift" && !state.lockedGiftLink) {
+    exitGiftMode();
+    return;
+  }
+  if (state.mode !== "curator" || state.items.length < 2) return;
+  const tag = document.activeElement?.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+  if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    e.preventDefault();
+    const visibleLen = state.showAllThumbs
+      ? state.items.length
+      : Math.min(state.items.length, DEFAULT_THUMB_COUNT);
+    const delta = e.key === "ArrowRight" ? 1 : -1;
+    state.selectedIndex = (state.selectedIndex + delta + visibleLen) % visibleLen;
+    applySelectedItem(state.items[state.selectedIndex], true);
+    syncUrl();
+  }
 });
 
 document.getElementById("btnUnsealGift").addEventListener("click", () => {
