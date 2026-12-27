@@ -16,6 +16,22 @@ import re
 import urllib.parse
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from typing import Optional
+
+ALLOWED_IMAGE_HOSTS = frozenset({"assets.science.nasa.gov", "apod.nasa.gov"})
+
+
+def is_allowed_nasa_image_url(url: str) -> bool:
+    """Strict SSRF guardrail: only HTTPS URLs on official NASA APOD hosts."""
+    if not url or any(ch in url for ch in ("\r", "\n", " ")):
+        return False
+    parsed = urllib.parse.urlparse(url)
+    return (
+        parsed.scheme == "https"
+        and parsed.hostname in ALLOWED_IMAGE_HOSTS
+        and parsed.username is None
+        and parsed.password is None
+    )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PUBLIC_DIR = os.path.join(BASE_DIR, "public")
@@ -201,7 +217,7 @@ def fetch_single_apod(year: int, month: int, day: int):
     return result
 
 
-def fetch_date_collection(month: int, day: int, exact_year: int | None = None, limit: int = 8, soft_budget: float = 6.0):
+def fetch_date_collection(month: int, day: int, exact_year: Optional[int] = None, limit: int = 8, soft_budget: float = 6.0):
     """Fetch exact birth year APOD (if provided) + multiple real NASA APODs from the same month/day across years.
     Uses single-wave concurrency + adaptive early return: never returns 0 if requests are still in flight,
     but stops waiting on slow stragglers once enough valid photos have arrived.
@@ -280,6 +296,7 @@ class CosmosHandler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Cache-Control", "no-cache")
         self.end_headers()
         self.wfile.write(body)
@@ -331,10 +348,7 @@ class CosmosHandler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/image":
             qs = urllib.parse.parse_qs(parsed.query)
             img_url = qs.get("url", [""])[0]
-            if not img_url or not (
-                img_url.startswith("https://assets.science.nasa.gov/")
-                or img_url.startswith("https://apod.nasa.gov/")
-            ):
+            if not is_allowed_nasa_image_url(img_url):
                 self.send_error(400, "Invalid image URL")
                 return
 
@@ -360,6 +374,7 @@ class CosmosHandler(SimpleHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Cache-Control", "public, max-age=86400")
             self.end_headers()
             self.wfile.write(data)
